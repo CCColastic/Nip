@@ -38,10 +38,10 @@ Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用�
 
 **Windows x64 · 0.5.1**
 
-- [下载安装包](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe)，运行后按提示安装。安装包包含离线 WebView2 安装程序。
-- [下载免安装版 Nib.exe](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib.exe)，放入常用目录后双击启动。系统需要已安装 Microsoft Edge WebView2 Runtime。
+- [下载安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe)，运行后按提示安装。安装包包含离线 WebView2 安装程序。
+- [下载免安装版 Nib.exe](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib.exe)，放入常用目录后双击启动。系统需要已安装 Microsoft Edge WebView2 Runtime。
 
-[版本说明与文件校验值](https://github.com/CCColastic/prompt-saver/releases/tag/v0.5.1)
+[版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
 
 ### 从源码运行
 

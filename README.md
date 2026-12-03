@@ -14,10 +14,10 @@ Nib is a floating prompt library for Windows. Keep each prompt on a card, find i
 
 **Windows x64 · version 0.5.1**
 
-- [Download the installer](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe) and follow the setup prompts. It includes the offline WebView2 installer.
-- [Download the standalone executable](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib.exe), keep it in a folder of your choice, and run it directly. This version requires the Microsoft Edge WebView2 Runtime.
+- [Download the installer](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe) and follow the setup prompts. It includes the offline WebView2 installer.
+- [Download the standalone executable](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib.exe), keep it in a folder of your choice, and run it directly. This version requires the Microsoft Edge WebView2 Runtime.
 
-[Release notes and file checksums](https://github.com/CCColastic/prompt-saver/releases/tag/v0.5.1)
+[Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
 
 ## Using Nib
 
