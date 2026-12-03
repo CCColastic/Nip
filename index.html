@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prompt Library</title>
+  </head>
+  <body>
+    <button
+      id="orb"
+      hidden
+      title="Open Prompt Library (drag to move)"
+      aria-label="Open Prompt Library"
+    >
+      ❝
+    </button>
+    <main id="panel">
+      <header>
+        <h1 id="heading">Prompt Library</h1>
+        <div class="tools">
+          <button id="add" title="New prompt" aria-label="New prompt">＋</button
+          ><button id="fold" title="Collapse" aria-label="Collapse">−</button>
+        </div>
+      </header>
+      <section id="library">
+        <div class="searchbar">
+          <span id="search-icon" aria-hidden="true"></span>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search prompts"
+            aria-label="Search prompts"
+          />
+          <button
+            id="favorites"
+            aria-label="Favorites only"
+            title="Favorites only"
+            aria-pressed="false"
+          ></button>
+          <button
+            id="filter"
+            popovertarget="filters"
+            aria-label="Filter by label"
+            title="Filter by label"
+          ></button>
+          <div id="filters" popover aria-label="Labels"></div>
+        </div>
+        <div id="cards"></div>
+        <div id="empty"></div>
+      </section>
+      <form id="editor" hidden>
+        <input id="title" placeholder="Title (optional)" aria-label="Title" />
+        <div class="label-editor">
+          <button
+            id="pick-color"
+            type="button"
+            title="Label color"
+            aria-label="Label color"
+            aria-haspopup="dialog"
+          >
+            <span class="dot"></span>
+          </button>
+          <input
+            id="tag"
+            list="categories"
+            placeholder="Choose or create a label"
+            aria-label="Label name"
+          />
+          <button
+            type="button"
+            id="add-label"
+            title="Add label"
+            aria-label="Add label"
+          ></button>
+          <datalist id="categories"></datalist>
+        </div>
+        <div id="assigned" aria-label="Assigned labels"></div>
+        <div id="palette" role="dialog" aria-label="Label color" popover>
+          <div id="swatches"></div>
+          <label class="custom-color"
+            >Custom color<input
+              type="color"
+              id="color"
+              aria-label="Custom color"
+          /></label>
+        </div>
+        <div class="modes">
+          <button type="button" id="preview">Preview</button
+          ><button type="button" id="sharpen">Sharpen</button>
+        </div>
+        <textarea
+          id="body"
+          placeholder="Write a prompt in Markdown…"
+          aria-label="Prompt text"
+        ></textarea>
+        <article id="rendered" hidden></article>
+        <footer>
+          <button type="button" id="cancel">Back</button
+          ><button class="primary" id="save">Save</button>
+        </footer>
+      </form>
+      <div id="status" role="status"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

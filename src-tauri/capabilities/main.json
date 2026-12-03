@@ -1,0 +1,15 @@
+{
+  "identifier": "main",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-focusable",
+    "core:window:allow-start-dragging",
+    "sql:default",
+    "sql:allow-execute",
+    "clipboard-manager:allow-write-text"
+  ]
+}
