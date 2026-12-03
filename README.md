@@ -1,0 +1,63 @@
+# Nib
+
+**English** · [简体中文](README.zh-CN.md)
+
+Nib is a floating prompt library for Windows. Keep each prompt on a card, find it by keyword or label, and copy it into the app you’re working in. Collapse the library to a small pen nib that you can drag to the edge of your screen.
+
+## Demo
+
+<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Nib’s desktop library showing three labeled prompt cards. Click to watch the demo." width="300"></a>
+
+[Watch the 18-second demo (MP4)](docs/media/nib-demo.mp4) to see a card go from Markdown draft to saved favorite.
+
+## Download and install
+
+**Windows x64 · version 0.5.1**
+
+- [Download the installer](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe) and follow the setup prompts. It includes the offline WebView2 installer.
+- [Download the standalone executable](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib.exe), keep it in a folder of your choice, and run it directly. This version requires the Microsoft Edge WebView2 Runtime.
+
+[Release notes and file checksums](https://github.com/CCColastic/prompt-saver/releases/tag/v0.5.1)
+
+## Using Nib
+
+| Task | How it works |
+| --- | --- |
+| Recall a prompt | Click the nib or press `Ctrl+Alt+Space` to open the library. Click a card’s copy icon to copy the full prompt. Pinned cards appear first, followed by recently used cards. |
+| Organize cards | Assign multiple colored labels, mark favorites, or pin a card. Search matches titles, text, and labels. |
+| Edit Markdown | Write in the editor and select **Preview** to see the formatting. **Save** stores the card in your local SQLite database and keeps the editor open. |
+| Rewrite with Sharpen | Select **Sharpen** to stream a revised prompt from your chosen model. Edit the finished draft directly and save it, or select **Cancel** to return to your original text. |
+
+Saving, searching, and copying work offline. When you use Sharpen with a cloud model, Nib sends the current prompt and rewrite instructions directly to the selected provider. API keys are stored in Windows Credential Manager.
+
+## Models and providers
+
+Open **Model settings** from the gear icon. Choose a provider, enter its model ID and API key, then select **Test connection** and **Save**. Use a model available to your account that supports streaming text chat on the selected endpoint.
+
+| Connection | Providers and model families |
+| --- | --- |
+| Cloud | OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, xAI (Grok), Mistral AI |
+| China-region presets | Alibaba Cloud (Qwen), Moonshot AI (Kimi), Zhipu AI (GLM) |
+| Hosted inference | Groq and Fireworks AI, using their platform-specific model IDs |
+| Local or custom | Ollama for locally installed chat models, or **OpenAI compatible** for a custom endpoint and model ID |
+
+For example, select **DeepSeek** and enter `deepseek-flash`. Sharpen disables thinking on DeepSeek’s official endpoint. To change the rewrite instructions or user-message template, open the JSON file listed under **System prompt file** in settings. Changes take effect on the next request.
+
+## Run from source
+
+On Windows, install Node.js 22.12 or later, stable Rust with the MSVC toolchain, Visual Studio C++ Build Tools with the Windows SDK, and the WebView2 Runtime. [Tauri’s Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows)
+
+From the repository root, run:
+
+```powershell
+npm ci
+npm run tauri -- dev
+```
+
+To build the Windows installer:
+
+```powershell
+npm run tauri -- build
+```
+
+The installer is written to `src-tauri/target/release/bundle/nsis/` by default. If you set `CARGO_TARGET_DIR`, look under `release/bundle/nsis/` in that directory.

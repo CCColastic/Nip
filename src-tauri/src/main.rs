@@ -1,5 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use std::sync::atomic::{AtomicIsize, Ordering};
+mod model_adapter;
+mod model_commands;
+mod model_config;
+mod sharpen;
+use model_commands::{cancel_sharpen, model_info, save_model, sharpen_prompt, test_model};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -60,16 +65,36 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![remember, restore, wait_for_drop])
+        .invoke_handler(tauri::generate_handler![
+            remember,
+            restore,
+            wait_for_drop,
+            model_info,
+            save_model,
+            test_model,
+            sharpen_prompt,
+            cancel_sharpen
+        ])
         .setup(|app| {
+            let dir = app.path().app_config_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let prompt = model_config::PromptFile(dir.join("sharpen.json"));
+            prompt.initialize()?;
+            app.manage(model_commands::Models {
+                dir,
+                namespace: app.config().identifier.clone(),
+                prompt,
+                connect: model_adapter::DirectModel::connect,
+                active: Default::default(),
+            });
             let shortcut = app.global_shortcut().register("Ctrl+Alt+Space").is_ok();
             let open = MenuItem::with_id(
                 app,
                 "open",
                 if shortcut {
-                    "Open Prompt Library  Ctrl+Alt+Space"
+                    "Open Nib  Ctrl+Alt+Space"
                 } else {
-                    "Open Prompt Library (shortcut unavailable)"
+                    "Open Nib (shortcut unavailable)"
                 },
                 true,
                 None::<&str>,
@@ -78,7 +103,7 @@ fn main() {
             let menu = Menu::with_items(app, &[&open, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Prompt Library")
+                .tooltip("Nib")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => activate(app),
@@ -89,5 +114,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Could not start Prompt Library");
+        .expect("Could not start Nib");
 }

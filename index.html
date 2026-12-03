@@ -3,54 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Prompt Library</title>
+    <title>Nib</title>
+    <link rel="icon" type="image/png" href="/assets/brand/nib-small.png" />
   </head>
   <body>
     <button
       id="orb"
       hidden
-      title="Open Prompt Library (drag to move)"
-      aria-label="Open Prompt Library"
+      title="Open Nib (drag to move)"
+      aria-label="Open Nib"
     >
-      ❝
+      <img src="/assets/brand/nib-small.png" alt="" draggable="false" />
     </button>
     <main id="panel">
-      <header>
-        <h1 id="heading">Prompt Library</h1>
+      <header data-window-drag>
+        <div class="heading-group">
+          <button
+            type="button"
+            id="cancel"
+            title="Back"
+            aria-label="Back"
+            hidden
+          ></button>
+          <h1 id="heading">Nib</h1>
+        </div>
         <div class="tools">
+          <button
+            id="model-settings"
+            title="Model settings"
+            aria-label="Model settings"
+          ></button>
           <button id="add" title="New prompt" aria-label="New prompt">＋</button
           ><button id="fold" title="Collapse" aria-label="Collapse">−</button>
         </div>
       </header>
       <section id="library">
-        <div class="searchbar">
-          <span id="search-icon" aria-hidden="true"></span>
-          <input
-            id="search"
-            type="search"
-            placeholder="Search prompts"
-            aria-label="Search prompts"
-          />
-          <button
-            id="favorites"
-            aria-label="Favorites only"
-            title="Favorites only"
-            aria-pressed="false"
-          ></button>
-          <button
-            id="filter"
-            popovertarget="filters"
-            aria-label="Filter by label"
-            title="Filter by label"
-          ></button>
-          <div id="filters" popover aria-label="Labels"></div>
+        <div class="search-shell">
+          <div class="searchbar">
+            <span id="search-icon" aria-hidden="true"></span>
+            <input
+              id="search"
+              type="search"
+              autocomplete="off"
+              aria-controls="search-history"
+              placeholder="Search prompts"
+              aria-label="Search prompts"
+            />
+            <div
+              id="search-history"
+              role="group"
+              aria-label="Recent searches"
+              hidden
+            ></div>
+            <button
+              id="favorites"
+              aria-label="Favorites only"
+              title="Favorites only"
+              aria-pressed="false"
+            ></button>
+            <button
+              id="filter"
+              popovertarget="filters"
+              aria-label="Filter by label"
+              title="Filter by label"
+            ></button>
+            <div id="filters" popover aria-label="Labels"></div>
+          </div>
         </div>
         <div id="cards"></div>
         <div id="empty"></div>
       </section>
-      <form id="editor" hidden>
-        <input id="title" placeholder="Title (optional)" aria-label="Title" />
-        <div class="label-editor">
+      <form id="editor" hidden autocomplete="off">
+        <div class="suggest-shell">
+          <input id="title" placeholder="Title (optional)" aria-label="Title" />
+          <div
+            id="title-options"
+            class="editor-options"
+            role="group"
+            aria-label="Saved titles"
+            hidden
+          ></div>
+        </div>
+        <div class="label-editor suggest-shell">
           <button
             id="pick-color"
             type="button"
@@ -62,7 +96,6 @@
           </button>
           <input
             id="tag"
-            list="categories"
             placeholder="Choose or create a label"
             aria-label="Label name"
           />
@@ -72,7 +105,13 @@
             title="Add label"
             aria-label="Add label"
           ></button>
-          <datalist id="categories"></datalist>
+          <div
+            id="tag-options"
+            class="editor-options"
+            role="group"
+            aria-label="Saved labels"
+            hidden
+          ></div>
         </div>
         <div id="assigned" aria-label="Assigned labels"></div>
         <div id="palette" role="dialog" aria-label="Label color" popover>
@@ -93,10 +132,20 @@
           placeholder="Write a prompt in Markdown…"
           aria-label="Prompt text"
         ></textarea>
+        <textarea id="draft-text" aria-label="Sharpen draft" hidden></textarea>
         <article id="rendered" hidden></article>
+        <div id="draft-actions" hidden>
+          <span id="draft-state" role="status"></span>
+          <button type="button" id="draft-apply">Apply</button>
+          <button type="button" id="draft-cancel">Cancel</button>
+        </div>
         <footer>
-          <button type="button" id="cancel">Back</button
-          ><button class="primary" id="save">Save</button>
+          <button
+            type="submit"
+            id="save"
+            title="Save (Ctrl+Enter)"
+            aria-label="Save"
+          ></button>
         </footer>
       </form>
       <div id="status" role="status"></div>

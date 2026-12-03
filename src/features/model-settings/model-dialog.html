@@ -1,0 +1,42 @@
+<form id="model-form" autocomplete="off">
+  <label
+    >Provider<select id="provider">
+      <option value="openai">OpenAI</option>
+      <option value="anthropic">Anthropic</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="deepseek">DeepSeek</option>
+      <option value="qwen">Alibaba Cloud / Qwen (China)</option>
+      <option value="moonshot">Moonshot AI / Kimi (China)</option>
+      <option value="bigmodel">Zhipu AI / GLM (China)</option>
+      <option value="xai">xAI / Grok</option>
+      <option value="mistral">Mistral AI</option>
+      <option value="groq">Groq</option>
+      <option value="fireworks">Fireworks AI</option>
+      <option value="ollama">Ollama</option>
+      <option value="compatible">OpenAI compatible</option>
+    </select></label
+  >
+  <label
+    >Model<input id="model-name" required placeholder="Model ID"
+  /></label>
+  <label id="endpoint-label"
+    >Base URL<input id="model-endpoint" type="url"
+  /></label>
+  <label
+    >API key<input
+      id="model-key"
+      type="password"
+      autocomplete="off"
+      placeholder="Leave blank to use the stored key"
+  /></label>
+  <details>
+    <summary>System prompt file</summary>
+    <p id="prompt-path"></p>
+  </details>
+  <div id="settings-state" role="status"></div>
+  <footer>
+    <button type="button" id="model-test">Test connection</button
+    ><button type="button" id="model-close">Close</button
+    ><button type="submit">Save</button>
+  </footer>
+</form>

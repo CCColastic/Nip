@@ -1,6 +1,6 @@
 {
-  "productName": "Prompt Saver",
-  "version": "0.3.0",
+  "productName": "Nib",
+  "version": "0.5.1",
   "identifier": "app.promptsaver.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Prompt Library",
+        "title": "Nib",
         "width": 416,
         "height": 584,
         "decorations": false,

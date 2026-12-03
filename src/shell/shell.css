@@ -1,0 +1,32 @@
+main {
+  border-radius: 24px;
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.desktop,
+.desktop body {
+  background: transparent;
+  color-scheme: normal;
+}
+.desktop main,
+.desktop #filters {
+  color-scheme: dark;
+}
+
+.shell-modal::backdrop {
+  background: transparent;
+}
+#panel:has(.shell-modal:modal)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgb(0 0 0 / 48%);
+}
+.desktop [data-window-drag] {
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+}

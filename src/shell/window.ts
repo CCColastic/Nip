@@ -54,6 +54,7 @@ export async function setupWindow(focus: () => void) {
       width,
       height,
       scale,
+      workArea: monitor.workArea,
       x: Math.round(
         Math.max(p.x, Math.min(p.x + s.width - width, x - width / 2)),
       ),
@@ -63,9 +64,32 @@ export async function setupWindow(focus: () => void) {
     };
   }
   let inset = "0px";
-  async function placement(collapsedSize: boolean) {
+  let originOffset = "translate(0px, 0px)";
+  async function placement(collapsedSize: boolean, fromOrb = false) {
     const [small, full] = await Promise.all([bounds(true), bounds(false)]);
     if (!small || !full) return;
+    if (fromOrb) {
+      const { position, size } = small.workArea;
+      const left = small.x + small.width - full.width;
+      full.x = Math.max(position.x, left);
+      full.y = Math.min(small.y, position.y + size.height - full.height);
+      originOffset = `translate(${(left - full.x) / full.scale}px, ${(small.y - full.y) / full.scale}px)`;
+      inset = `0px 0px ${(full.height - small.height) / full.scale}px ${(full.width - small.width) / full.scale}px`;
+      return full;
+    } else if (collapsedSize && !panel.hidden) {
+      // Folding targets the actual open panel, including a corner-anchored panel.
+      const [position, size] = await Promise.all([
+        win.outerPosition(),
+        win.outerSize(),
+      ]);
+      Object.assign(full, {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+      });
+    }
+    originOffset = "translate(0px, 0px)";
     inset = [
       small.y - full.y,
       full.x + full.width - small.x - small.width,
@@ -76,8 +100,8 @@ export async function setupWindow(focus: () => void) {
       .join(" ");
     return collapsedSize ? small : full;
   }
-  async function place(collapsedSize: boolean) {
-    const box = await placement(collapsedSize);
+  async function place(collapsedSize: boolean, fromOrb = false) {
+    const box = await placement(collapsedSize, fromOrb);
     if (!box) return;
     await win.setSize(new PhysicalSize(box.width, box.height));
     await win.setPosition(new PhysicalPosition(box.x, box.y));
@@ -88,11 +112,17 @@ export async function setupWindow(focus: () => void) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = reduced
       ? { opacity: 0 }
-      : { clipPath: "inset(" + inset + " round 24px)" };
-    const to = reduced ? { opacity: 1 } : { clipPath: "inset(0px round 24px)" };
+      : {
+          clipPath: "inset(" + inset + " round 24px)",
+          transform: originOffset,
+        };
+    const to = reduced
+      ? { opacity: 1 }
+      : { clipPath: "inset(0px round 24px)", transform: "translate(0px, 0px)" };
     const current = motion && {
       clipPath: getComputedStyle(panel).clipPath,
       opacity: getComputedStyle(panel).opacity,
+      transform: getComputedStyle(panel).transform,
     };
     motion?.cancel();
     const animation = panel.animate(
@@ -114,7 +144,7 @@ export async function setupWindow(focus: () => void) {
     if (id !== revision) return;
     if (opening) {
       orb.style.visibility = "hidden";
-      await place(false);
+      if (!orb.hidden) await place(false, true);
       orb.style.visibility = "";
     }
     if (id !== revision) return;
@@ -146,9 +176,9 @@ export async function setupWindow(focus: () => void) {
         x: position.x + (rect.left + rect.width / 2) * scale,
         y: position.y + (rect.top + rect.height / 2) * scale,
       };
-      await placement(true);
-      if (id !== revision) return;
     }
+    await placement(true);
+    if (id !== revision) return;
     await morph(
       false,
       document.activeElement?.matches(":focus-visible") ?? false,
@@ -167,22 +197,30 @@ export async function setupWindow(focus: () => void) {
   function drag(e: PointerEvent) {
     if (
       e.button !== 0 ||
-      (e.target instanceof Element && e.target.closest(".tools"))
+      (e.currentTarget !== orb &&
+        e.target instanceof Element &&
+        e.target.closest("button, .tools"))
     )
       return;
     const source = e.currentTarget as HTMLElement;
+    let dragged = false;
     source.setPointerCapture(e.pointerId);
     const release = () => {
       source.onpointermove = null;
       source.onpointerup = null;
     };
-    source.onpointerup = () => {
-      release();
-      if (collapsed) void open();
-    };
+    if (source === orb) {
+      // A non-activating WebView can lose pointer capture before pointerup.
+      void invoke("wait_for_drop").then(() => {
+        release();
+        if (!dragged && collapsed) void open();
+      });
+    } else source.onpointerup = release;
     source.onpointermove = async (move) => {
+      if (!(move.buttons & 1)) return;
       if (Math.hypot(move.screenX - e.screenX, move.screenY - e.screenY) < 4)
         return;
+      dragged = true;
       release();
       await win.startDragging();
       await invoke("wait_for_drop");
@@ -208,7 +246,9 @@ export async function setupWindow(focus: () => void) {
   orb.onclick = (e) => {
     if (e.detail === 0) void open();
   };
-  document.querySelector("header")!.onpointerdown = drag;
+  for (const handle of document.querySelectorAll<HTMLElement>("[data-window-drag]")) {
+    handle.onpointerdown = drag;
+  }
   document.querySelector<HTMLButtonElement>("#fold")!.onclick = () =>
     fold(true);
   await listen("open-panel", () => open(true));

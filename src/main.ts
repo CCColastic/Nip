@@ -1,3 +1,7 @@
+import { mountModal } from "./shell/modal";
+import discardForm from "./features/editor/discard-dialog.html?raw";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { openSettings } from "./features/model-settings";
 import "./style.css";
 import {
   Add,
@@ -9,12 +13,14 @@ import {
   Xmark,
   Search3,
   Tag,
+  ChevronLeft,
+  Floppy,
 } from "reicon";
 import Database from "@tauri-apps/plugin-sql";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import { desktop, setupWindow } from "./desktop";
+import { desktop, setupWindow } from "./shell/window";
 type Card = {
   id: string;
   title: string;
@@ -105,6 +111,7 @@ function addLabel() {
   if (!name) return;
   assigned.set(name, pendingColor);
   tag.value = "";
+  el("tag-options").hidden = true;
   pendingColor = defaultColor;
   refreshLabels();
   tag.focus();
@@ -181,6 +188,8 @@ async function persist(card: Card, remove = false) {
   render();
 }
 async function copy(card: Card) {
+  rememberSearch();
+  historyPanel.hidden = true;
   if (desktop) await writeText(card.body);
   else await navigator.clipboard.writeText(card.body);
   await persist({ ...card, used: Date.now() });
@@ -209,7 +218,6 @@ function render() {
   filterButton.replaceChildren(filter ? labelDot(filter) : Tag({ size: 18 }));
   if (filter) filterButton.append(filter);
   filterButton.title = filter || "Filter by label";
-  el("categories").replaceChildren(...categories.map((c) => new Option(c, c)));
   const query = search.value.trim().toLowerCase();
   visible = rows
     .filter(
@@ -317,6 +325,7 @@ function openEditor(c: Card, card: HTMLElement) {
   changeView(() => edit(c));
 }
 function edit(c: Card | null) {
+  finishSharpen();
   if (!c) trigger = undefined;
   editing = c;
   title.value = c?.title ?? "";
@@ -329,6 +338,7 @@ function edit(c: Card | null) {
   refreshLabels();
   el("library").hidden = true;
   el("add").hidden = true;
+  el("cancel").hidden = false;
   editor.hidden = false;
   el("heading").textContent = c ? "Edit prompt" : "New prompt";
   el("rendered").hidden = true;
@@ -338,6 +348,7 @@ function edit(c: Card | null) {
   body.focus();
 }
 function back() {
+  finishSharpen();
   const origin = trigger;
   changeView(() => {
     const target = origin?.isConnected ? origin : undefined;
@@ -349,7 +360,8 @@ function back() {
     editor.hidden = true;
     el("library").hidden = false;
     el("add").hidden = false;
-    el("heading").textContent = "Prompt Library";
+    el("cancel").hidden = true;
+    el("heading").textContent = "Nib";
     (
       target?.querySelector<HTMLButtonElement>(".open") ??
       (editing ? search : el("add"))
@@ -364,22 +376,31 @@ function back() {
     });
   });
 }
+const discardDialog = mountModal("discard-dialog", "discard-title", "Save changes before leaving?", discardForm);
+discardDialog.addEventListener("close", async () => {
+  if (discardDialog.returnValue === "save" && await saveEditor()) back();
+  if (discardDialog.returnValue === "discard") back();
+});
 function cancel() {
   if (
-    (title.value !== (editing?.title ?? "") ||
-      body.value !== (editing?.body ?? "") ||
-      tag.value.trim() ||
-      JSON.stringify([...assigned.keys()]) !==
-        JSON.stringify(editing?.labels ?? []) ||
-      [...assigned].some(
-        ([name, value]) => value !== (colors.get(name) ?? defaultColor),
-      )) &&
-    !confirm("Discard unsaved changes?")
-  )
+    draftReady ||
+    title.value !== (editing?.title ?? "") ||
+    body.value !== (editing?.body ?? "") ||
+    tag.value.trim() ||
+    JSON.stringify([...assigned.keys()]) !==
+      JSON.stringify(editing?.labels ?? []) ||
+    [...assigned].some(
+      ([name, value]) => value !== (colors.get(name) ?? defaultColor),
+    )
+  ) {
+    discardDialog.returnValue = "keep";
+    discardDialog.showModal();
     return;
+  }
   back();
 }
 el("preview").onclick = () => {
+  el("rendered").style.whiteSpace = "";
   body.hidden = !body.hidden;
   el("rendered").hidden = !body.hidden;
   el("rendered").innerHTML = DOMPurify.sanitize(
@@ -399,49 +420,115 @@ el("preview").onclick = () => {
   );
   el("preview").textContent = body.hidden ? "Edit" : "Preview";
 };
-el("sharpen").onclick = () => {
-  if (!body.value.trim()) {
+const sharpenButton = el<HTMLButtonElement>("sharpen");
+sharpenButton.hidden = !desktop;
+let request: string | undefined;
+const draftText = el<HTMLTextAreaElement>("draft-text");
+let draftReady = false;
+
+function finishSharpen() {
+  if (!request && !draftReady) return;
+  if (request) void invoke("cancel_sharpen", { id: request }).catch(() => {});
+  request = undefined;
+  draftReady = false;
+  draftText.hidden = true;
+  draftText.value = "";
+  el("draft-actions").hidden = true;
+  el<HTMLButtonElement>("preview").disabled = false;
+  sharpenButton.disabled = false;
+  body.hidden = false;
+  el("rendered").hidden = true;
+  el("preview").textContent = "Preview";
+}
+body.addEventListener("input", finishSharpen);
+el("draft-cancel").onclick = () => {
+  finishSharpen();
+  body.focus();
+};
+el("draft-apply").onclick = () => {
+  if (!draftReady) return;
+  body.value = draftText.value;
+  finishSharpen();
+  body.focus();
+};
+sharpenButton.onclick = async () => {
+  const original = body.value;
+  if (!original.trim()) {
     body.focus();
     return;
   }
-  const draft =
-    "## Task\n" +
-    body.value +
-    "\n\n## Output requirements\nGive the usable result first, then briefly explain the reasoning. Ask for any missing information.";
-  status.replaceChildren(
-    "Draft ",
-    button("Apply draft", "Apply", () => {
-      body.value = draft;
-      status.textContent = "";
-      body.hidden = false;
-      el("rendered").hidden = true;
-      el("preview").textContent = "Preview";
-      body.focus();
-    }),
-    button("Discard draft", "Cancel", () => {
-      status.textContent = "";
-      body.hidden = false;
-      el("rendered").hidden = true;
-      el("preview").textContent = "Preview";
-    }),
-  );
-  body.hidden = true;
-  el("rendered").hidden = false;
-  el("rendered").textContent = draft;
-  el("rendered").style.whiteSpace = "pre-wrap";
+  const id = crypto.randomUUID();
+  request = id;
+  draftText.value = "";
+  draftText.readOnly = true;
+  sharpenButton.disabled = true;
+  el<HTMLButtonElement>("preview").disabled = true;
+  body.hidden = false;
+  el("rendered").hidden = true;
+  el("draft-actions").hidden = false;
+  el("draft-apply").hidden = true;
+  el("draft-state").textContent = "Sharpening...";
+  status.textContent = "";
+  try {
+    const { settings } = await invoke<{ settings: unknown }>("model_info");
+    if (request !== id) return;
+    if (!settings) {
+      finishSharpen();
+      await openSettings();
+      return;
+    }
+    const chunks = new Channel<string>();
+    chunks.onmessage = (chunk) => {
+      if (request !== id) return;
+      body.hidden = true;
+      draftText.hidden = false;
+      draftText.value += chunk;
+    };
+    const result = await invoke<string>("sharpen_prompt", {
+      id,
+      text: original,
+      chunks,
+    });
+    if (request !== id) return;
+    request = undefined;
+    draftReady = true;
+    draftText.value = result;
+    draftText.readOnly = false;
+    draftText.hidden = false;
+    body.hidden = true;
+    el("draft-state").textContent = "Draft";
+    el("draft-apply").hidden = false;
+    if (!discardDialog.open) draftText.focus();
+  } catch (error) {
+    if (request !== id) return;
+    finishSharpen();
+    status.textContent = String(error);
+    body.focus();
+  }
 };
 el("add").replaceChildren(Add({ size: 18 }));
 el("fold").replaceChildren(Minus({ size: 18 }));
 el("add").onclick = () => edit(null);
+el("cancel").replaceChildren(ChevronLeft({ size: 18 }));
 el("cancel").onclick = cancel;
+el("save").replaceChildren(Floppy({ size: 18 }));
 editor.onsubmit = async (e) => {
   e.preventDefault();
-  if (!body.value.trim()) {
+  await saveEditor();
+};
+async function saveEditor() {
+  if (request) {
+    status.textContent = "Wait for Sharpen to finish or cancel it before saving.";
+    return false;
+  }
+  const content = draftReady ? draftText.value : body.value;
+  if (!content.trim()) {
     status.textContent = "Enter a prompt first.";
-    return;
+    (draftReady ? draftText : body).focus();
+    return false;
   }
   const save = el<HTMLButtonElement>("save");
-  if (save.disabled) return;
+  if (save.disabled) return false;
   save.disabled = true;
   try {
     addLabel();
@@ -455,22 +542,33 @@ editor.onsubmit = async (e) => {
       colors.set(name, value);
     }
     if (!db) localStorage.setItem("labelColors", JSON.stringify([...colors]));
-    await persist({
+    const saved: Card = {
       id: editing?.id ?? crypto.randomUUID(),
       title: title.value.trim(),
       labels: [...assigned.keys()],
-      body: body.value,
+      body: content,
       favorite: editing?.favorite ?? 0,
       pinned: editing?.pinned ?? 0,
       used: editing?.used ?? 0,
       updated: Date.now(),
-    });
+    };
+    await persist(saved);
+    editing = saved;
+    title.value = saved.title;
+    el("heading").textContent = "Edit prompt";
+    if (draftReady && draftText.value === content) {
+      body.value = content;
+      finishSharpen();
+    }
     notify("Saved");
-    back();
+    return true;
+  } catch (error) {
+    status.textContent = String(error);
+    return false;
   } finally {
     save.disabled = false;
   }
-};
+}
 el("search-icon").append(Search3({ size: 18 }));
 el("favorites").append(Star({ size: 18 }));
 el("favorites").onclick = () => {
@@ -508,14 +606,132 @@ tag.oninput = () => {
   if (saved) pendingColor = saved;
   el("pick-color").replaceChildren(labelDot("", pendingColor));
 };
+const historyPanel = el("search-history");
+for (const field of [title, tag]) {
+  const options = el(field.id + "-options");
+  const shell = options.parentElement!;
+  const show = () => {
+    const names =
+      field === title
+        ? rows.map((r) => r.title)
+        : [...colors.keys(), ...rows.flatMap((r) => r.labels)].filter(
+            (name) => !assigned.has(name),
+          );
+    const query = field.value.trim().toLowerCase();
+    options.replaceChildren();
+    for (const name of new Set(names)) {
+      if (!name || !name.toLowerCase().includes(query)) continue;
+      const option = button(name, name, () => {
+        field.value = name;
+        if (field === tag) {
+          pendingColor = colors.get(name) ?? defaultColor;
+          addLabel();
+        }
+        options.hidden = true;
+        field.focus();
+      });
+      if (field === tag) option.prepend(labelDot(name));
+      options.append(option);
+    }
+    options.hidden = !options.childElementCount;
+  };
+  field.addEventListener("input", show);
+  field.addEventListener("click", show);
+  shell.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" && e.target === field) {
+      e.preventDefault();
+      show();
+      options.querySelector("button")?.focus();
+    } else if (e.key === "Escape" && !options.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      options.hidden = true;
+      field.focus();
+    }
+  });
+  for (const event of ["pointerdown", "focusin"])
+    document.addEventListener(event, (e) => {
+      if (e.target !== field && !options.contains(e.target as Node))
+        options.hidden = true;
+    });
+  window.addEventListener("blur", () => {
+    options.hidden = true;
+  });
+}
+let recentSearches: string[] = JSON.parse(
+  localStorage.getItem("recentSearches") ?? "[]",
+);
+function rememberSearch() {
+  const query = search.value.trim();
+  if (!query) return;
+  recentSearches = [
+    query,
+    ...recentSearches.filter((term) => term !== query),
+  ].slice(0, 8);
+  localStorage.setItem("recentSearches", JSON.stringify(recentSearches));
+}
+function showHistory() {
+  const query = search.value.trim().toLowerCase();
+  historyPanel.replaceChildren();
+  for (const term of recentSearches.filter((t) =>
+    t.toLowerCase().includes(query),
+  )) {
+    const row = document.createElement("div");
+    const choose = button(term, term, () => {
+      search.value = term;
+      selected = 0;
+      changeView(render);
+      search.focus();
+      historyPanel.hidden = true;
+    });
+    const remove = button("Remove search: " + term, Xmark({ size: 14 }), () => {
+      recentSearches = recentSearches.filter((t) => t !== term);
+      localStorage.setItem("recentSearches", JSON.stringify(recentSearches));
+      search.focus();
+      showHistory();
+    });
+    row.append(choose, remove);
+    historyPanel.append(row);
+  }
+  historyPanel.hidden = !historyPanel.childElementCount;
+}
+search.onclick = showHistory;
+search.onchange = rememberSearch;
+document.addEventListener("pointerdown", (e) => {
+  if (e.target !== search && !historyPanel.contains(e.target as Node))
+    historyPanel.hidden = true;
+});
+document.addEventListener("focusin", (e) => {
+  if (e.target !== search && !historyPanel.contains(e.target as Node))
+    historyPanel.hidden = true;
+});
+window.addEventListener("blur", () => {
+  historyPanel.hidden = true;
+});
 search.oninput = () => {
+  showHistory();
   selected = 0;
   changeView(render);
 };
 document.onkeydown = (e) => {
+  if (document.querySelector("dialog[open]")) return;
   if (e.isComposing || e.keyCode === 229) return;
+  if (e.altKey && e.key === "ArrowDown" && document.activeElement === search) {
+    e.preventDefault();
+    showHistory();
+    historyPanel.querySelector("button")?.focus();
+    return;
+  }
+  if (!historyPanel.hidden && e.key === "Escape") {
+    e.preventDefault();
+    historyPanel.hidden = true;
+    search.focus();
+    return;
+  }
   if (e.key === "Escape" && document.querySelector(":popover-open")) return;
   if (e.key === "Escape") {
+    e.preventDefault();
     if (editor.hidden) void fold();
     else cancel();
     return;
@@ -527,11 +743,14 @@ document.onkeydown = (e) => {
   }
   if (document.activeElement !== search) return;
   if (e.key === "Enter") {
+    rememberSearch();
+    historyPanel.hidden = true;
     transition?.skipTransition();
     render();
     if (visible[selected]) void copy(visible[selected]);
   }
   if (["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+    historyPanel.hidden = true;
     e.preventDefault();
     selected = Math.max(
       0,

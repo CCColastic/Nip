@@ -1,0 +1,63 @@
+# Nib
+
+[English](README.md) · **简体中文**
+
+Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用标签或关键词找到它，再一键复制到正在使用的应用。收起时，Nib 会变成一枚可以拖到屏幕边缘的笔尖悬浮球。
+
+## 演示视频
+
+<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Nib 桌面卡片库，点击查看操作演示" width="300"></a>
+
+[观看 MP4 演示](docs/media/nib-demo.mp4) · 在实际桌面窗口中新建卡片、添加标签、预览 Markdown，再通过搜索和收藏找回它。
+
+## 功能
+
+| 用途 | 操作 |
+| --- | --- |
+| 随时取用 | 点击笔尖或按 `Ctrl+Alt+Space` 展开小窗，点击卡片上的复制图标取用正文。置顶卡片优先，其余按最近使用时间排列。 |
+| 整理提示词 | 给卡片添加多个彩色标签、收藏或置顶。搜索可匹配标题、正文和标签。 |
+| 编辑与预览 | 编写 Markdown，点击 **Preview** 查看排版。**Save** 保存后停留在编辑器。卡片保存在本机 SQLite 数据库中。 |
+| Sharpen 改写 | 在编辑器点击 **Sharpen**，模型会流式返回改写后的提示词。生成结束即可直接编辑草稿，然后保存；点击 **Cancel** 可回到原文。 |
+
+保存、搜索和复制均可离线使用。使用云端 Sharpen 时，Nib 将当前提示词和改写指令直接发给所选供应商。API key 保存在 Windows 凭据管理器中。
+
+## 支持哪些模型？
+
+在齿轮菜单 **Model settings** 中选择供应商，输入该供应商提供的 **Model ID** 和 API key，点击 **Test connection** 后保存。模型可用性取决于账号权限，以及该模型是否支持对应端点的流式文本对话。
+
+| 接入方式 | 供应商或模型系列 |
+| --- | --- |
+| 云端直连 | OpenAI（GPT）、Anthropic（Claude）、Google（Gemini）、DeepSeek、xAI（Grok）、Mistral AI |
+| 中国区预设 | 阿里云（Qwen）、Moonshot AI（Kimi）、智谱 AI（GLM） |
+| 模型托管平台 | Groq、Fireworks AI，使用平台提供的模型 ID |
+| 本地或自定义 | Ollama 支持本机已安装的对话模型；**OpenAI compatible** 支持自定义兼容端点和模型 ID |
+
+例如，使用 DeepSeek 时可以选择 **DeepSeek**，填写 `deepseek-flash`。Nib 在 DeepSeek 官方端点上为 Sharpen 关闭 thinking。改写指令和用户消息模板可在设置中的 **System prompt file** 查到路径，编辑 JSON 后下次调用即生效。
+
+## 下载与安装
+
+**Windows x64 · 0.5.1**
+
+- [下载安装包](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe)，运行后按提示安装。安装包包含离线 WebView2 安装程序。
+- [下载免安装版 Nib.exe](https://github.com/CCColastic/prompt-saver/releases/download/v0.5.1/Nib.exe)，放入常用目录后双击启动。系统需要已安装 Microsoft Edge WebView2 Runtime。
+
+[版本说明与文件校验值](https://github.com/CCColastic/prompt-saver/releases/tag/v0.5.1)
+
+### 从源码运行
+
+在 Windows 上安装 Node.js 22.12 或更高版本、Rust stable（MSVC 工具链）、Visual Studio C++ Build Tools（含 Windows SDK）以及 WebView2 Runtime。可参考 [Tauri Windows 环境配置](https://v2.tauri.app/start/prerequisites/#windows)。
+
+在项目根目录运行：
+
+```powershell
+npm ci
+npm run tauri -- dev
+```
+
+生成 Windows 安装包：
+
+```powershell
+npm run tauri -- build
+```
+
+默认安装包输出到 `src-tauri/target/release/bundle/nsis/`。如果配置了 `CARGO_TARGET_DIR`，则在该目录的 `release/bundle/nsis/` 下。
