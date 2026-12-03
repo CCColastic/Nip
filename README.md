@@ -61,3 +61,7 @@ npm run tauri -- build
 ```
 
 The installer is written to `src-tauri/target/release/bundle/nsis/` by default. If you set `CARGO_TARGET_DIR`, look under `release/bundle/nsis/` in that directory.
+
+## License
+
+[MIT License](LICENSE) · Copyright (c) 2026 CCColastic

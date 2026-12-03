@@ -61,3 +61,7 @@ npm run tauri -- build
 ```
 
 默认安装包输出到 `src-tauri/target/release/bundle/nsis/`。如果配置了 `CARGO_TARGET_DIR`，则在该目录的 `release/bundle/nsis/` 下。
+
+## 许可证
+
+[MIT 许可证](LICENSE) · Copyright (c) 2026 CCColastic
