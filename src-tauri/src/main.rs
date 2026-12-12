@@ -84,7 +84,6 @@ fn main() {
                 dir,
                 namespace: app.config().identifier.clone(),
                 prompt,
-                connect: model_adapter::DirectModel::connect,
                 active: Default::default(),
             });
             let shortcut = app.global_shortcut().register("Ctrl+Alt+Space").is_ok();

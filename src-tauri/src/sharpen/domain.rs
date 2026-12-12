@@ -21,10 +21,18 @@ mod tests {
     use super::*;
     #[test]
     fn preserves_markdown_whitespace() {
-        assert_eq!(
-            require_text("    {{text}}\n", "empty"),
-            Ok("    {{text}}\n")
-        );
-        assert_eq!(require_text(" \n", "empty"), Err("empty".into()));
+        for left in ["", "\n", "    ", "\t", "\u{3000}"] {
+            for right in ["", "\r\n", "\t", "  "] {
+                for token in ["", "{{text}}", "0", "\0", "🖋"] {
+                    let text = format!("{left}{token}{right}");
+                    let result = require_text(&text, "empty");
+                    if token.is_empty() {
+                        assert_eq!(result, Err("empty".into()));
+                    } else {
+                        assert_eq!(result, Ok(text.as_str()));
+                    }
+                }
+            }
+        }
     }
 }
