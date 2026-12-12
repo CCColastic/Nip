@@ -36,16 +36,17 @@ Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用�
 
 ## 下载与安装
 
-**Windows x64 · 0.5.1**
+**Windows x64 · 0.5.2**
 
-- [下载安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe)，运行后按提示安装。安装包包含离线 WebView2 安装程序。
-- [下载免安装版 Nib.exe](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib.exe)，放入常用目录后双击启动。系统需要已安装 Microsoft Edge WebView2 Runtime。
+- [精简安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-setup.exe) · 推荐大多数用户使用。仅在系统缺少 WebView2 时联网下载运行时。
+- [离线安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-offline-setup.exe) · 内含 WebView2，无需联网即可安装。
+- [免安装版 Nib.exe](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib.exe) · 已安装 Microsoft Edge WebView2 Runtime 的电脑可直接运行。
 
-[版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
+[版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.5.2)
 
 安装后按 Windows 键，搜索 **Nib**，右键点击应用，选择**固定到“开始”屏幕**。
 
-**开发进度** · 从源码构建可使用精简安装包和优化后的提示词库。上方的 0.5.1 下载文件保持不变。[性能测试结果与测试范围](docs/invariants.md#performance-results)
+0.5.2 版加快了大型提示词库的搜索和键盘导航速度，并降低了内存占用。[性能测试结果与测试范围](docs/invariants.md#performance-results)
 
 ### 从源码运行
 

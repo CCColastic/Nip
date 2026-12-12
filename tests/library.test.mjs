@@ -19,6 +19,7 @@ test("all localized release links use the renamed repository and the same tag", 
     const links = readFileSync(path, "utf8").match(/https:\/\/github\.com\/[^)\s]+\/releases\/[^)\s]+/g);
     assert.deepEqual(links?.sort(), [
       releases + "download/v" + version + "/Nib.exe",
+      releases + "download/v" + version + "/Nib_" + version + "_x64-offline-setup.exe",
       releases + "download/v" + version + "/Nib_" + version + "_x64-setup.exe",
       releases + "tag/v" + version,
     ]);

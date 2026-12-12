@@ -12,16 +12,17 @@ Nib is a floating prompt library for Windows. Keep each prompt on a card, find i
 
 ## Download and install
 
-**Windows x64 · version 0.5.1**
+**Windows x64 · version 0.5.2**
 
-- [Download the installer](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib_0.5.1_x64-setup.exe) and follow the setup prompts. It includes the offline WebView2 installer.
-- [Download the standalone executable](https://github.com/CCColastic/Nip/releases/download/v0.5.1/Nib.exe), keep it in a folder of your choice, and run it directly. This version requires the Microsoft Edge WebView2 Runtime.
+- [Compact installer](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-setup.exe) · Recommended for most PCs. Setup downloads WebView2 only if it is missing.
+- [Offline installer](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-offline-setup.exe) · Includes WebView2 so you can install without an internet connection.
+- [Standalone executable](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib.exe) · Run directly on a PC with the Microsoft Edge WebView2 Runtime installed.
 
-[Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
+[Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.5.2)
 
 After installation, press the Windows key, search for **Nib**, right-click the app and select **Pin to Start**.
 
-**Development status** · The smaller installer and library performance improvements are available in source builds. The 0.5.1 downloads above are unchanged. [Benchmark results and test coverage](docs/invariants.md#performance-results)
+Version 0.5.2 speeds up search and keyboard navigation in large libraries and reduces memory use. [Benchmark results and test coverage](docs/invariants.md#performance-results)
 
 ## Using Nib
 
