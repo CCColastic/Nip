@@ -21,12 +21,13 @@ impl PromptFile {
     }
 
     fn upgrade_stock_prompt(&self) -> std::io::Result<()> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields, rename_all = "camelCase")]
+        struct StockPrompt {
+            system_prompt: String,
+        }
         let data = fs::read(&self.0)?;
-        let Ok(PromptConfig {
-            system_prompt: SystemPrompt::Legacy(previous),
-            user_prompt_template: None,
-        }) = serde_json::from_slice(&data)
-        else {
+        let Ok(StockPrompt { system_prompt }) = serde_json::from_slice(&data) else {
             return Ok(());
         };
         let bundled = include_bytes!("../../sharpen.json");
@@ -35,7 +36,7 @@ impl PromptFile {
             .user_prompt_template
             .as_deref()
             .and_then(|t| t.strip_suffix("\n\nUser input:\n{request}"))
-            == Some(previous.as_str())
+            == Some(system_prompt.as_str())
         {
             let mut temp = tempfile::NamedTempFile::new_in(self.0.parent().unwrap())?;
             temp.write_all(bundled)?;
@@ -178,14 +179,11 @@ mod prompt_tests {
     use super::*;
     use crate::sharpen::{ports::TextModel, run};
 
-    struct CheckMessages;
+    struct CheckMessages(String);
     impl TextModel for CheckMessages {
         async fn generate(&self, system: &str, user: &str) -> Result<String, String> {
             assert_eq!(system, "Role: Editor\nInstruction: Rewrite only.");
-            assert_eq!(
-                user,
-                "Rewrite this.\n\nUser input:\n  中文 {request}\n{{name}}  "
-            );
+            assert_eq!(user, format!("Rewrite this.\n\nUser input:\n{}", self.0));
             Ok("Rewritten prompt".into())
         }
     }
@@ -203,12 +201,47 @@ mod prompt_tests {
             .unwrap(),
         )
         .unwrap();
-        assert_eq!(
-            run("  中文 {request}\n{{name}}  ", &file, &CheckMessages)
-                .await
-                .unwrap(),
-            "Rewritten prompt"
-        );
+        for prefix in ["", "    ", "\t", "\r\n"] {
+            for token in ["{request}", "{{name}}", "中文", "🖋", "\0", "a\nb"] {
+                for suffix in ["", "\n", "  ", "{request}"] {
+                    let request = format!("{prefix}{token}{suffix}");
+                    let model = CheckMessages(request.clone());
+                    assert_eq!(
+                        run(&request, &file, &model).await.unwrap(),
+                        "Rewritten prompt"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn endpoint_normalization_is_idempotent_and_restricts_http() {
+        for host in [
+            "localhost",
+            "127.0.0.1",
+            "[::1]",
+            "example.org",
+            "localhost.example.org",
+        ] {
+            for scheme in ["http", "https", "ftp"] {
+                for path in ["", "/", "/v1///", "/a/../b", "?q", "#frag"] {
+                    let mut settings = Settings {
+                        provider: Provider::Compatible,
+                        model: "m".into(),
+                        endpoint: format!("{scheme}://{host}{path}"),
+                    };
+                    let local = matches!(host, "localhost" | "127.0.0.1" | "[::1]");
+                    let valid = (scheme == "https" || scheme == "http" && local)
+                        && !path.contains(['?', '#']);
+                    assert_eq!(settings.url().is_ok(), valid, "{}", settings.endpoint);
+                    if valid {
+                        settings.endpoint = settings.url().unwrap();
+                        assert_eq!(settings.url().unwrap(), settings.endpoint);
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -228,6 +261,23 @@ mod prompt_tests {
         .unwrap();
         file.initialize().unwrap();
         assert_eq!(file.read().unwrap().system, default.system);
+        for count in 0..=4 {
+            let template = "{request}".repeat(count);
+            let original = serde_json::json!({
+                "systemPrompt": previous,
+                "userPromptTemplate": template,
+            });
+            fs::write(&file.0, original.to_string()).unwrap();
+            file.initialize().unwrap();
+            assert_eq!(file.read().is_ok(), count == 1);
+            assert_eq!(fs::read_to_string(&file.0).unwrap(), original.to_string());
+        }
+        for extra in ["notes", "version", "userPromptTemplate"] {
+            let original = serde_json::json!({"systemPrompt":previous, (extra):null}).to_string();
+            fs::write(&file.0, &original).unwrap();
+            file.initialize().unwrap();
+            assert_eq!(fs::read_to_string(&file.0).unwrap(), original);
+        }
         let custom = r#"{"systemPrompt":"Use my own rubric."}"#;
         fs::write(&file.0, custom).unwrap();
         file.initialize().unwrap();

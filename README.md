@@ -19,6 +19,10 @@ Nib is a floating prompt library for Windows. Keep each prompt on a card, find i
 
 [Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
 
+After installation, press the Windows key, search for **Nib**, right-click the app and select **Pin to Start**.
+
+**Development status** · The smaller installer and library performance improvements are available in source builds. The 0.5.1 downloads above are unchanged. [Benchmark results and test coverage](docs/invariants.md#performance-results)
+
 ## Using Nib
 
 | Task | How it works |
@@ -60,7 +64,7 @@ To build the Windows installer:
 npm run tauri -- build
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/` by default. If you set `CARGO_TARGET_DIR`, look under `release/bundle/nsis/` in that directory.
+Source builds download WebView2 during setup only if the runtime is missing. For an installer that works without a network connection, build with `npm run tauri -- build --config src-tauri/offline.json`. Both builds use the same filename. The installer is written to `src-tauri/target/release/bundle/nsis/` by default. If you set `CARGO_TARGET_DIR`, look under `release/bundle/nsis/` in that directory.
 
 ## License
 

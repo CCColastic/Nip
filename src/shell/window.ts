@@ -24,8 +24,8 @@ export async function setupWindow(focus: () => void) {
     y: number;
   } | null;
   let buttonOrb: { x: number; y: number } | null = null;
-  async function bounds(small: boolean) {
-    const monitors = await availableMonitors();
+  async function placement(collapsedSize: boolean, fromOrb = false) {
+    const monitors = anchor ? await availableMonitors() : [];
     const monitor =
       monitors.find(
         (m) =>
@@ -38,43 +38,26 @@ export async function setupWindow(focus: () => void) {
     if (!monitor) return;
     const { position: p, size: s } = monitor.workArea,
       scale = monitor.scaleFactor;
-    const x =
-        (small ? buttonOrb?.x : undefined) ?? anchor?.x ?? p.x + s.width - 1,
-      y = (small ? buttonOrb?.y : undefined) ?? anchor?.y ?? p.y + s.height / 2;
-    const left = x - p.x < 32 * scale,
-      right = p.x + s.width - x < 32 * scale;
-    const docked = !buttonOrb && (left || right);
-    const width = Math.min(
-      s.width,
-      Math.round((small ? (docked ? 16 : 48) : 416) * scale),
-    );
-    const height = Math.min(s.height, Math.round((small ? 48 : 552) * scale));
+    const center = anchor ?? { x: p.x + s.width - 1, y: p.y + s.height / 2 };
+    const docked = !buttonOrb && Math.min(center.x - p.x, p.x + s.width - center.x) < 32 * scale;
     document.body.classList.toggle("docked", docked);
-    return {
-      width,
-      height,
-      scale,
-      workArea: monitor.workArea,
-      x: Math.round(
-        Math.max(p.x, Math.min(p.x + s.width - width, x - width / 2)),
-      ),
-      y: Math.round(
-        Math.max(p.y, Math.min(p.y + s.height - height, y - height / 2)),
-      ),
-    };
-  }
-  let inset = "0px";
-  let originOffset = "translate(0px, 0px)";
-  async function placement(collapsedSize: boolean, fromOrb = false) {
-    const [small, full] = await Promise.all([bounds(true), bounds(false)]);
-    if (!small || !full) return;
+    function bounds({ x, y }: typeof center, w: number, h: number) {
+      const width = Math.min(s.width, Math.round(w * scale));
+      const height = Math.min(s.height, Math.round(h * scale));
+      return {
+        width, height,
+        x: Math.round(Math.max(p.x, Math.min(p.x + s.width - width, x - width / 2))),
+        y: Math.round(Math.max(p.y, Math.min(p.y + s.height - height, y - height / 2))),
+      };
+    }
+    const small = bounds(buttonOrb ?? center, docked ? 16 : 48, 48);
+    const full = bounds(center, 416, 552);
     if (fromOrb) {
-      const { position, size } = small.workArea;
       const left = small.x + small.width - full.width;
-      full.x = Math.max(position.x, left);
-      full.y = Math.min(small.y, position.y + size.height - full.height);
-      originOffset = `translate(${(left - full.x) / full.scale}px, ${(small.y - full.y) / full.scale}px)`;
-      inset = `0px 0px ${(full.height - small.height) / full.scale}px ${(full.width - small.width) / full.scale}px`;
+      full.x = Math.max(p.x, left);
+      full.y = Math.min(small.y, p.y + s.height - full.height);
+      originOffset = `translate(${(left - full.x) / scale}px, ${(small.y - full.y) / scale}px)`;
+      inset = `0px 0px ${(full.height - small.height) / scale}px ${(full.width - small.width) / scale}px`;
       return full;
     } else if (collapsedSize && !panel.hidden) {
       // Folding targets the actual open panel, including a corner-anchored panel.
@@ -96,12 +79,13 @@ export async function setupWindow(focus: () => void) {
       full.y + full.height - small.y - small.height,
       small.x - full.x,
     ]
-      .map((n) => n / full.scale + "px")
+      .map((n) => n / scale + "px")
       .join(" ");
     return collapsedSize ? small : full;
   }
-  async function place(collapsedSize: boolean, fromOrb = false) {
-    const box = await placement(collapsedSize, fromOrb);
+  let inset = "0px";
+  let originOffset = "translate(0px, 0px)";
+  async function place(box: Awaited<ReturnType<typeof placement>>) {
     if (!box) return;
     await win.setSize(new PhysicalSize(box.width, box.height));
     await win.setPosition(new PhysicalPosition(box.x, box.y));
@@ -144,7 +128,7 @@ export async function setupWindow(focus: () => void) {
     if (id !== revision) return;
     if (opening) {
       orb.style.visibility = "hidden";
-      if (!orb.hidden) await place(false, true);
+      if (!orb.hidden) await place(await placement(false, true));
       orb.style.visibility = "";
     }
     if (id !== revision) return;
@@ -177,7 +161,7 @@ export async function setupWindow(focus: () => void) {
         y: position.y + (rect.top + rect.height / 2) * scale,
       };
     }
-    await placement(true);
+    const box = await placement(true);
     if (id !== revision) return;
     await morph(
       false,
@@ -186,7 +170,7 @@ export async function setupWindow(focus: () => void) {
     if (id !== revision) return;
     await win.setFocusable(false);
     if (id !== revision) return;
-    await place(true);
+    await place(box);
     if (id !== revision) return;
     panel.hidden = true;
     orb.hidden = false;
@@ -224,9 +208,7 @@ export async function setupWindow(focus: () => void) {
       release();
       await win.startDragging();
       await invoke("wait_for_drop");
-      const p = await win.outerPosition(),
-        s = await win.outerSize(),
-        m = await currentMonitor();
+      const [p, s, m] = await Promise.all([win.outerPosition(), win.outerSize(), currentMonitor()]);
       let x = p.x + s.width / 2;
       if (m && p.x <= m.workArea.position.x + 16 * m.scaleFactor)
         x = m.workArea.position.x;
@@ -239,7 +221,7 @@ export async function setupWindow(focus: () => void) {
       buttonOrb = null;
       anchor = { x, y: p.y + s.height / 2 };
       localStorage.setItem("anchor", JSON.stringify(anchor));
-      await place(collapsed);
+      await place(await placement(collapsed));
     };
   }
   orb.onpointerdown = drag;
@@ -252,6 +234,6 @@ export async function setupWindow(focus: () => void) {
   document.querySelector<HTMLButtonElement>("#fold")!.onclick = () =>
     fold(true);
   await listen("open-panel", () => open(true));
-  await place(false);
+  await place(await placement(false));
   return fold;
 }

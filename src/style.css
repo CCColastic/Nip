@@ -100,7 +100,8 @@ textarea:focus-visible {
 .suggest-shell #title {
   width: 100%;
 }
-.editor-options {
+.editor-options,
+#search-history {
   position: absolute;
   inset-inline: 0;
   top: calc(100% + 4px);
@@ -113,8 +114,11 @@ textarea:focus-visible {
   background: var(--surface);
 }
 .editor-options button {
-  display: block;
   width: 100%;
+}
+.editor-options button,
+#search-history button:first-child {
+  display: block;
   padding: 8px 12px;
   text-align: left;
   overflow: hidden;
@@ -148,12 +152,16 @@ form {
   flex-direction: column;
 }
 #cards {
+  overflow: auto;
+  padding: 4px;
+}
+#cards > div + div {
+  margin-top: 12px;
+}
+#cards > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  overflow: auto;
-  align-content: start;
-  padding: 4px;
 }
 .card {
   background: var(--surface);
@@ -193,10 +201,6 @@ form {
 }
 .actions {
   gap: 0;
-}
-.actions button {
-  font-size: 16px;
-  padding: 4px;
 }
 .actions .copy {
   margin-left: auto;
@@ -238,6 +242,8 @@ pre {
 footer {
   justify-content: flex-end;
 }
+#pick-color,
+#add-label,
 #cancel,
 #save {
   display: grid;
@@ -300,6 +306,8 @@ button svg {
   pointer-events: none;
 }
 .actions button {
+  font-size: 16px;
+  padding: 4px;
   display: grid;
   place-items: center;
   min-width: 24px;
@@ -354,16 +362,8 @@ option {
   outline: none;
 }
 #search-history {
-  position: absolute;
-  inset-inline: 0;
-  top: calc(100% + 4px);
   z-index: 2;
   max-height: min(224px, 40vh);
-  overflow: auto;
-  padding: 4px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  background: var(--surface);
 }
 #search-history > div {
   display: flex;
@@ -371,12 +371,7 @@ option {
 }
 #search-history button:first-child {
   flex: 1;
-  display: block;
-  text-align: left;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding-inline: 12px;
+  padding-block: 4px;
 }
 .searchbar button {
   display: flex;
@@ -393,14 +388,7 @@ option {
   white-space: nowrap;
 }
 #filters {
-  position: fixed;
-  inset: auto;
-  margin: 0;
   padding: 8px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--heading);
   max-width: 220px;
   max-height: 48vh;
   overflow: auto;
@@ -438,26 +426,25 @@ button[aria-pressed="true"] {
 }
 #pick-color,
 #add-label {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
   flex: none;
 }
 #pick-color .dot {
   width: 16px;
   height: 16px;
 }
+#filters,
 #palette {
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 12px;
   border-radius: 12px;
   border: 1px solid var(--edge);
   background: var(--surface);
   color: var(--heading);
   color-scheme: dark;
+}
+#palette {
+  padding: 12px;
 }
 #swatches {
   display: grid;
@@ -591,14 +578,15 @@ button[aria-pressed="true"] {
     animation-duration: 150ms;
   }
 }
-#discard-dialog {
-  box-sizing: border-box;
-  width: min(328px, calc(100% - 32px));
-  padding: 24px;
+.shell-modal {
   border: 1px solid var(--edge);
   border-radius: 16px;
   background: var(--surface);
   color: var(--heading);
+}
+#discard-dialog {
+  width: min(328px, calc(100% - 32px));
+  padding: 24px;
 }
 #discard-title {
   margin: 0 0 20px;
@@ -622,10 +610,6 @@ button[aria-pressed="true"] {
   width: min(360px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  color: var(--heading);
   color-scheme: dark;
   overflow: auto;
 }

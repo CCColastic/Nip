@@ -24,8 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Type-check and build frontend
-        run: npm run build
+      - name: Type-check, build and test frontend
+        run: npm test
       - name: Select stable Rust
         run: rustup default stable
       - name: Test desktop app

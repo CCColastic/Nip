@@ -43,6 +43,10 @@ Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用�
 
 [版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.5.1)
 
+安装后按 Windows 键，搜索 **Nib**，右键点击应用，选择**固定到“开始”屏幕**。
+
+**开发进度** · 从源码构建可使用精简安装包和优化后的提示词库。上方的 0.5.1 下载文件保持不变。[性能测试结果与测试范围](docs/invariants.md#performance-results)
+
 ### 从源码运行
 
 在 Windows 上安装 Node.js 22.12 或更高版本、Rust stable（MSVC 工具链）、Visual Studio C++ Build Tools（含 Windows SDK）以及 WebView2 Runtime。可参考 [Tauri Windows 环境配置](https://v2.tauri.app/start/prerequisites/#windows)。
@@ -60,7 +64,7 @@ npm run tauri -- dev
 npm run tauri -- build
 ```
 
-默认安装包输出到 `src-tauri/target/release/bundle/nsis/`。如果配置了 `CARGO_TARGET_DIR`，则在该目录的 `release/bundle/nsis/` 下。
+从源码构建的默认安装包仅在系统缺少 WebView2 时联网下载运行时。如需离线安装包，请运行 `npm run tauri -- build --config src-tauri/offline.json`。两种安装包的文件名相同。默认安装包输出到 `src-tauri/target/release/bundle/nsis/`。如果配置了 `CARGO_TARGET_DIR`，则在该目录的 `release/bundle/nsis/` 下。
 
 ## 许可证
 

@@ -1,12 +1,10 @@
-import { mountModal } from "../../shell/modal";
-import formMarkup from "./model-dialog.html?raw";
 import { invoke } from "@tauri-apps/api/core";
-import { Settings as Gear } from "reicon";
+import Gear from "reicon/icons/Settings";
 import { desktop } from "../../shell/window";
 
 type Settings = { provider: string; model: string; endpoint: string };
 type Info = { settings: Settings | null; path: string };
-const dialog = mountModal("model-dialog", "model-heading", "Model settings", formMarkup);
+const dialog = document.querySelector<HTMLDialogElement>("#model-dialog")!;
 const form = document.querySelector<HTMLFormElement>("#model-form")!;
 const provider = document.querySelector<HTMLSelectElement>("#provider")!;
 const model = document.querySelector<HTMLInputElement>("#model-name")!;
@@ -28,13 +26,9 @@ function providerFields() {
     : "https://host.example/v1/";
 }
 provider.onchange = () => {
-  generation++;
   model.value = "";
   endpoint.value = "";
   key.value = "";
-  feedback.textContent = "";
-  test.disabled = false;
-  save.disabled = false;
   providerFields();
 };
 export async function openSettings() {

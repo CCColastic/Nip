@@ -17,10 +17,16 @@ pub struct Models {
     pub dir: PathBuf,
     pub namespace: String,
     pub prompt: PromptFile,
-    pub connect: fn(&Settings, &str) -> Result<DirectModel, String>,
     pub active: Mutex<Option<(String, oneshot::Sender<()>)>>,
 }
 impl Models {
+    fn clear_request(&self, id: &str) {
+        let mut active = self.active.lock().unwrap();
+        if active.as_ref().is_some_and(|(current, _)| current == id) {
+            active.take();
+        }
+    }
+
     fn model(&self, settings: &Settings, key: &str) -> Result<DirectModel, String> {
         let stored = if key.trim().is_empty() {
             match credential(&self.namespace, &settings.url()?)?.get_password() {
@@ -33,7 +39,7 @@ impl Models {
         } else {
             key.trim().to_owned()
         };
-        (self.connect)(settings, &stored)
+        DirectModel::connect(settings, &stored)
     }
 }
 #[derive(Serialize)]
@@ -105,10 +111,7 @@ pub async fn sharpen_prompt(
         _=rx=>Err("Request cancelled.".into())
     };
     let elapsed = started.elapsed().as_millis();
-    let mut active = state.active.lock().unwrap();
-    if active.as_ref().is_some_and(|(current, _)| current == &id) {
-        active.take();
-    }
+    state.clear_request(&id);
     let settings = settings.as_ref().ok().and_then(Option::as_ref);
     let status = match &result {
         Ok(_) => "ok",
@@ -135,8 +138,5 @@ pub async fn sharpen_prompt(
 }
 #[tauri::command]
 pub fn cancel_sharpen(state: State<Models>, id: String) {
-    let mut active = state.active.lock().unwrap();
-    if active.as_ref().is_some_and(|(current, _)| current == &id) {
-        active.take();
-    }
+    state.clear_request(&id);
 }
