@@ -1,6 +1,6 @@
 {
   "productName": "Nib",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "identifier": "app.promptsaver.desktop",
   "build": {
     "frontendDist": "../dist",

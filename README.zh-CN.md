@@ -6,16 +6,17 @@ Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用�
 
 ## 演示视频
 
-<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Nib 桌面卡片库，点击查看操作演示" width="300"></a>
+<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Nib 的 Tiles 卡片库，显示四张卡片和全部、置顶、收藏三个选项卡" width="300"></a>
 
-[观看 MP4 演示](docs/media/nib-demo.mp4) · 在实际桌面窗口中新建卡片、添加标签、预览 Markdown，再通过搜索和收藏找回它。
+[观看 MP4 演示](docs/media/nib-demo.mp4) · 在桌面窗口中按标签筛选、搜索提示词，再到编辑器中预览正文。
 
 ## 功能
 
 | 用途 | 操作 |
 | --- | --- |
 | 随时取用 | 点击笔尖或按 `Ctrl+Alt+Space` 展开小窗，点击卡片上的复制图标取用正文。置顶卡片优先，其余按最近使用时间排列。 |
-| 整理提示词 | 给卡片添加多个彩色标签、收藏或置顶。搜索可匹配标题、正文和标签。 |
+| 整理提示词 | 打开卡片的 **…** 菜单即可置顶、收藏、编辑或删除提示词。在编辑器中可添加多个彩色标签。 |
+| 键盘操作 | 在搜索框中用方向键选择卡片，按 `Enter` 复制，按 `Ctrl+Enter` 编辑。在编辑器中按 `Ctrl+Enter` 保存。 |
 | 编辑与预览 | 编写 Markdown，点击 **Preview** 查看排版。**Save** 保存后停留在编辑器。卡片保存在本机 SQLite 数据库中。 |
 | Sharpen 改写 | 在编辑器点击 **Sharpen**，模型会流式返回改写后的提示词。生成结束即可直接编辑草稿，然后保存；点击 **Cancel** 可回到原文。 |
 
@@ -36,17 +37,17 @@ Nib 是一个 Windows 桌面提示词库。把常用提示词存成卡片，用�
 
 ## 下载与安装
 
-**Windows x64 · 0.5.2**
+**Windows x64 · 0.6.0**
 
-- [精简安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-setup.exe) · 推荐大多数用户使用。仅在系统缺少 WebView2 时联网下载运行时。
-- [离线安装包](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-offline-setup.exe) · 内含 WebView2，无需联网即可安装。
-- [免安装版 Nib.exe](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib.exe) · 已安装 Microsoft Edge WebView2 Runtime 的电脑可直接运行。
+- [精简安装包](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib_0.6.0_x64-setup.exe) · 推荐大多数用户使用。仅在系统缺少 WebView2 时联网下载运行时。
+- [离线安装包](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib_0.6.0_x64-offline-setup.exe) · 内含 WebView2，无需联网即可安装。
+- [免安装版 Nib.exe](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib.exe) · 已安装 Microsoft Edge WebView2 Runtime 的电脑可直接运行。
 
-[版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.5.2)
+[版本说明与文件校验值](https://github.com/CCColastic/Nip/releases/tag/v0.6.0)
 
 安装后按 Windows 键，搜索 **Nib**，右键点击应用，选择**固定到“开始”屏幕**。
 
-0.5.2 版加快了大型提示词库的搜索和键盘导航速度，并降低了内存占用。[性能测试结果与测试范围](docs/invariants.md#performance-results)
+0.6.0 版引入了 Tiles 卡片库。可以在 **All**（全部）、**Pinned**（置顶）和 **Favorites**（收藏）之间切换，再按标签或关键词筛选。每张卡片最多预览四行正文，并高亮显示 `{{draft}}` 等占位符。
 
 ### 从源码运行
 

@@ -1,5 +1,6 @@
 @import "@fontsource-variable/geist";
 @import "./shell/shell.css";
+@import "./features/library/tiles.css";
 * {
   box-sizing: border-box;
 }
@@ -12,7 +13,10 @@
   --surface: #232323;
   --selected: #353535;
   --edge: #424242;
-  --heading: #d8d8d8;
+  --heading: #f5f5f4;
+  --line: #ffffff15;
+  --faint: #999;
+  --snap: cubic-bezier(.32, .72, 0, 1);
   --text: #adadad;
   --silver: #bcbcbc;
   font:
@@ -29,9 +33,10 @@ body {
 main {
   max-width: 480px;
   margin: auto;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
+  padding: 19px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   position: relative;
   background: var(--canvas);
@@ -40,8 +45,7 @@ header,
 .heading-group,
 .tools,
 .modes,
-footer,
-.actions {
+footer {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -50,13 +54,17 @@ header {
   justify-content: space-between;
   user-select: none;
   cursor: grab;
-  margin-bottom: 20px;
+  height: 32px;
+  margin-bottom: 16px;
 }
 h1 {
   font-size: 18px;
   margin: 0;
   font-weight: 650;
+  letter-spacing: -.03em;
 }
+#brand { display: grid; }
+#brand:not([hidden]) ~ h1 { font-size: 20px; letter-spacing: -.045em; }
 button,
 input,
 textarea {
@@ -72,10 +80,14 @@ button {
   border-radius: 8px;
   background: transparent;
   padding: 4px 8px;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 160ms var(--snap);
 }
 button:hover,
 button:focus-visible {
   background: var(--selected);
+}
+button:active:not(:disabled, .open, #orb) {
+  transform: scale(.96);
 }
 button:focus-visible,
 input:focus-visible,
@@ -87,12 +99,21 @@ textarea:focus-visible {
 .tools button {
   width: 32px;
   height: 32px;
-  font-size: 20px;
+  display: grid;
+  place-items: center;
   padding: 0;
+  color: var(--silver);
 }
-#add {
-  background: var(--silver);
+#add, #save {
+  background: var(--heading);
   color: var(--canvas);
+}
+#add:hover, #save:hover { background: #dbdbdb; }
+#save {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .suggest-shell {
   position: relative;
@@ -128,21 +149,12 @@ textarea:focus-visible {
 .editor-options .dot {
   margin-right: 8px;
 }
-#save:hover,
-#save:focus-visible {
-  background: transparent;
-  color: #eee;
-}
 input,
 textarea {
   border: 1px solid var(--edge);
   background: var(--surface);
   border-radius: 8px;
   padding: 8px 12px;
-}
-#search {
-  width: 100%;
-  height: 40px;
 }
 section,
 form {
@@ -151,76 +163,37 @@ form {
   display: flex;
   flex-direction: column;
 }
-#cards {
-  overflow: auto;
-  padding: 4px;
-}
-#cards > div + div {
-  margin-top: 12px;
-}
-#cards > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.card {
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  padding: 16px;
+#editor, #library {
+  grid-area: 2 / 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
-.card.active {
-  border-color: #737373;
+#editor {
+  position: relative;
+  z-index: 4;
+  background: var(--canvas);
 }
-.open {
-  text-align: left;
-  padding: 0;
-  min-width: 0;
-  flex: 1;
+#editor[inert] { pointer-events: none; }
+#editor :is(#title, textarea, #rendered), .label-editor {
+  border-radius: 12px;
+  border-color: var(--line);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
-.open strong,
-.excerpt {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+#editor :is(#title, textarea):focus {
+  outline: none;
+  border-color: var(--faint);
 }
-.open strong {
-  -webkit-line-clamp: 1;
+#title {
   font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -.02em;
 }
-.excerpt {
-  -webkit-line-clamp: 2;
-  color: var(--text);
-  margin-top: 8px;
-  min-height: 44px;
+#editor .modes button {
+  font-weight: 500;
+  padding: 4px 12px;
 }
-.actions {
-  gap: 0;
-}
-.actions .copy {
-  margin-left: auto;
-}
-.del {
-  opacity: 0;
-}
-.card:hover .del,
-.card:focus-within .del {
-  opacity: 1;
-}
-#empty {
-  margin: auto;
-  text-align: center;
-  color: var(--text);
-}
-#empty button {
-  display: block;
-  margin: 12px auto;
-}
+#editor .modes button:enabled { background: var(--surface); }
+#editor .modes button:enabled:hover { background: var(--selected); }
+#editor #rendered { background: var(--surface); }
 form {
   gap: 12px;
 }
@@ -244,8 +217,7 @@ footer {
 }
 #pick-color,
 #add-label,
-#cancel,
-#save {
+#cancel {
   display: grid;
   place-items: center;
   width: 32px;
@@ -253,10 +225,24 @@ footer {
   padding: 0;
 }
 #status:not(:empty) {
-  padding: 8px;
-  background: var(--selected);
-  border-radius: 8px;
-  margin-top: 8px;
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  translate: -50%;
+  z-index: 5;
+  max-width: calc(100% - 32px);
+  width: max-content;
+  padding: 8px 16px;
+  background: var(--heading);
+  color: var(--canvas);
+  border-radius: 20px;
+  font-weight: 550;
+  pointer-events: none;
+}
+#status button {
+  pointer-events: auto;
+  text-decoration: underline;
+  background: transparent;
 }
 #orb {
   position: fixed;
@@ -305,14 +291,6 @@ button svg {
   vertical-align: middle;
   pointer-events: none;
 }
-.actions button {
-  font-size: 16px;
-  padding: 4px;
-  display: grid;
-  place-items: center;
-  min-width: 24px;
-  height: 28px;
-}
 
 input::placeholder,
 textarea::placeholder,
@@ -328,41 +306,7 @@ option {
   background: var(--silver);
 }
 
-.search-shell {
-  position: relative;
-  margin-bottom: 16px;
-}
-.searchbar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px 0 12px;
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-}
-.searchbar:focus-within {
-  border-color: #898989;
-}
-#search-icon {
-  display: grid;
-  color: var(--text);
-}
-#search {
-  appearance: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  border: 0;
-  min-width: 0;
-  flex: 1;
-  padding: 0 4px;
-}
-#search:focus-visible {
-  outline: none;
-}
 #search-history {
-  z-index: 2;
   max-height: min(224px, 40vh);
 }
 #search-history > div {
@@ -373,45 +317,12 @@ option {
   flex: 1;
   padding-block: 4px;
 }
-.searchbar button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 28px;
-  min-width: 28px;
-  padding: 4px;
-}
-#filter {
-  max-width: 40%;
-  overflow: hidden;
-  white-space: nowrap;
-}
-#filters {
-  padding: 8px;
-  max-width: 220px;
-  max-height: 48vh;
-  overflow: auto;
-}
-#filters button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 4px 8px;
-  height: auto;
-  min-height: 32px;
-  overflow-wrap: anywhere;
-  text-align: left;
-}
-button[aria-pressed="true"] {
-  background: var(--selected);
-}
 .label-editor {
   display: flex;
   gap: 8px;
   align-items: center;
-  border-radius: 8px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .label-editor:focus-within {
   box-shadow: inset 0 0 0 1px var(--silver);
@@ -432,7 +343,7 @@ button[aria-pressed="true"] {
   width: 16px;
   height: 16px;
 }
-#filters,
+.menu,
 #palette {
   position: fixed;
   inset: auto;
@@ -486,7 +397,6 @@ button[aria-pressed="true"] {
   cursor: pointer;
 }
 #assigned,
-.card-labels,
 .chip {
   display: flex;
   flex-wrap: wrap;
@@ -517,18 +427,6 @@ button[aria-pressed="true"] {
 .chip .dot {
   margin-right: 8px;
 }
-.card-label {
-  max-width: 100%;
-}
-.open:hover,
-.open:focus-visible {
-  background: transparent;
-  outline: none;
-}
-.card:has(.open:focus-visible) {
-  outline: 2px solid var(--silver);
-  outline-offset: 1px;
-}
 .dot {
   display: inline-block;
   width: 8px;
@@ -536,47 +434,26 @@ button[aria-pressed="true"] {
   border-radius: 50%;
   flex: none;
 }
-.card-label {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #fff;
+@media (prefers-reduced-motion: no-preference) {
+  .menu:popover-open, #palette:popover-open, .editor-options, #search-history,
+  #status:not(:empty), .shell-modal[open] {
+    animation: appear 150ms var(--snap);
+  }
+  .editor-options, #search-history { transform-origin: top; }
+  #palette { transform-origin: top left; }
 }
-.card-label .dot {
-  margin-right: 8px;
-  vertical-align: middle;
-}
-#editor {
-  background: var(--canvas);
-  view-transition-name: editing-surface;
-}
-#title {
-  view-transition-name: editing-title;
-}
-:root {
-  view-transition-name: none;
-}
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(*) {
-  animation-duration: 160ms;
-  animation-timing-function: ease-in-out;
-}
-::view-transition-group(editing-surface),
-::view-transition-group(editing-title) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+@keyframes appear {
+  from { opacity: 0; transform: translateY(3px) scale(.97); }
 }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) {
-    animation: none !important;
-  }
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 150ms;
-  }
+  * { animation: none !important; transition: none !important; }
+}
+@media (max-width: 365px), (max-height: 525px) {
+  main { padding: 15px; }
+  header { margin-bottom: 12px; }
+  #editor { gap: 8px; }
+  .heading-group, .tools { gap: 4px; }
+  h1 { font-size: 16px; }
 }
 .shell-modal {
   border: 1px solid var(--edge);

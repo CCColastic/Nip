@@ -18,6 +18,7 @@
     <main id="panel">
       <header data-window-drag>
         <div class="heading-group">
+          <span id="brand" aria-hidden="true"></span>
           <button
             type="button"
             id="cancel"
@@ -33,8 +34,9 @@
             title="Model settings"
             aria-label="Model settings"
           ></button>
-          <button id="add" title="New prompt" aria-label="New prompt">＋</button
-          ><button id="fold" title="Collapse" aria-label="Collapse">−</button>
+          <button id="fold" title="Collapse" aria-label="Collapse">−</button>
+          <button id="add" title="New prompt" aria-label="New prompt">＋</button>
+          <button type="submit" form="editor" id="save" title="Save (Ctrl+Enter)" hidden>Save</button>
         </div>
       </header>
       <section id="library">
@@ -45,7 +47,7 @@
               id="search"
               type="search"
               autocomplete="off"
-              aria-controls="search-history"
+              aria-controls="cards search-history"
               placeholder="Search prompts"
               aria-label="Search prompts"
             />
@@ -55,23 +57,22 @@
               aria-label="Recent searches"
               hidden
             ></div>
-            <button
-              id="favorites"
-              aria-label="Favorites only"
-              title="Favorites only"
-              aria-pressed="false"
-            ></button>
-            <button
-              id="filter"
-              popovertarget="filters"
-              aria-label="Filter by label"
-              title="Filter by label"
-            ></button>
-            <div id="filters" popover aria-label="Labels"></div>
+            <button id="search-action" aria-label="Focus search" title="Focus search (/)"><kbd>/</kbd></button>
           </div>
         </div>
-        <div id="cards"></div>
-        <div id="empty"></div>
+        <div class="shelf">
+          <div class="tabs" role="group" aria-label="Show prompts">
+            <span id="underline" aria-hidden="true"></span>
+            <button id="all" aria-pressed="true">All</button>
+            <button id="pinned" aria-pressed="false">Pinned</button>
+            <button id="favorites" aria-pressed="false">Favorites</button>
+          </div>
+          <button id="filter" popovertarget="filters" aria-label="Filter by label" title="Filter by label"></button>
+          <div id="filters" class="menu" role="group" popover aria-label="Labels"></div>
+        </div>
+        <div id="cards" aria-label="Prompts"></div>
+        <div id="empty" role="status"></div>
+        <span id="selection" class="sr" role="status"></span>
       </section>
       <form id="editor" hidden autocomplete="off">
         <div class="suggest-shell">
@@ -139,14 +140,6 @@
           <button type="button" id="draft-apply">Apply</button>
           <button type="button" id="draft-cancel">Cancel</button>
         </div>
-        <footer>
-          <button
-            type="submit"
-            id="save"
-            title="Save (Ctrl+Enter)"
-            aria-label="Save"
-          ></button>
-        </footer>
       </form>
       <dialog class="shell-modal" id="discard-dialog" aria-labelledby="discard-title">
         <h2 data-window-drag id="discard-title">Save changes before leaving?</h2>

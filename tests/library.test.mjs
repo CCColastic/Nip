@@ -109,6 +109,76 @@ test("filtering, ordering and navigation agree with a full list", async () => {
   await page.close();
 });
 
+async function tilesPage(t, reducedMotion = "no-preference") {
+  const page = await browser.newPage({ viewport, reducedMotion });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    const rows = ["First", "Second", "Third", "Fourth"].map((title, i) => ({
+      id: String(i), title, body: "Review {{diff}} " + title + "\n".repeat(3) + "End",
+      pinned: +(i < 2), favorite: i % 2, used: 0, updated: 4 - i,
+      labels: [i === 1 ? "Work" : "Code", "More labels"],
+    }));
+    localStorage.setItem("prompts", JSON.stringify(rows));
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async text => { window.copied = text; } },
+    });
+  });
+  await page.goto(url);
+  await page.waitForSelector(".card");
+  return page;
+}
+
+test("Tiles combines pinned, favorites, search and label filters without delaying copy", async t => {
+  const page = await tilesPage(t);
+  const ids = () => page.locator(".card").evaluateAll(cards => cards.map(c => c.dataset.id));
+  assert.deepEqual(await ids(), ["0", "1", "2", "3"]);
+  assert.equal(await page.locator(".open svg").count(), 0);
+  assert.equal(await page.locator(".variable").first().textContent(), "{{diff}}");
+  assert.equal(await page.locator("#cards").evaluate(el => el.scrollHeight), await page.locator("#cards").evaluate(el => el.clientHeight));
+  await page.click("#pinned");
+  assert.deepEqual(await ids(), ["0", "1"]);
+  await page.click("#filter");
+  await page.click('#filters [title="Code"]');
+  assert.deepEqual(await ids(), ["0"]);
+  await page.click("#favorites");
+  assert.deepEqual(await ids(), ["3"]);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".copy.copied");
+  assert.equal(await page.evaluate(() => window.copied), "Review {{diff}} Fourth\n\n\nEnd");
+  await page.fill("#search", "second");
+  assert.deepEqual(await ids(), []);
+  await page.click("#empty button");
+  assert.deepEqual(await ids(), ["0", "1", "3", "2"]);
+  assert.equal(await page.locator('.tabs [aria-pressed="true"]').getAttribute("id"), "all");
+});
+
+test("Tiles accepts an immediate reversal and respects reduced motion", async t => {
+  for (const mode of ["no-preference", "reduce"]) {
+    const page = await tilesPage(t, mode);
+    const animations = await page.evaluate(() => {
+      const open = document.querySelector(".open");
+      const back = document.querySelector("#cancel");
+      open.click();
+      back.click();
+      open.click();
+      return document.querySelector("#editor").getAnimations().length;
+    });
+    assert.equal(animations, mode === "reduce" ? 0 : 1);
+    await page.waitForFunction(() => !document.querySelector("#editor").getAnimations().length);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "body");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#editor", { state: "hidden" });
+    assert.equal(await page.locator(".open:focus").count(), 1);
+    await page.locator(".more").first().focus();
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".actions:popover-open button:focus");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await page.locator(".actions button:focus").getAttribute("title"), "Unpin");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".more:focus").count(), 1);
+  }
+});
+
 test("scrolling, editing, undo and reload preserve prompt identity and Markdown", async () => {
   const page = await browser.newPage({ viewport });
   await page.goto(url);
@@ -141,6 +211,7 @@ test("scrolling, editing, undo and reload preserve prompt identity and Markdown"
   await page.click("#cancel");
   await page.click('[value="discard"]');
   await page.waitForSelector('[data-id="600"]');
+  await page.click('[data-id="600"] .more');
   await page.click('[data-id="600"] [title="Delete"]');
   await page.click('[title="Undo delete"]');
   await page.reload();

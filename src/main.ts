@@ -9,9 +9,14 @@ import Copy from "reicon/icons/Copy";
 import Thumbtack from "reicon/icons/Thumbtack";
 import Xmark from "reicon/icons/Xmark";
 import Search3 from "reicon/icons/Search3";
-import Tag from "reicon/icons/Tag";
+import Sliders from "reicon/icons/Sliders";
+import PenNib from "reicon/icons/PenNib";
+import More from "reicon/icons/MoreH";
+import Check from "reicon/icons/Check";
+import History from "reicon/icons/History";
+import Edit from "reicon/icons/Edit";
+import { anchorMenu, rearrange, revealEditor, setupTabs } from "./features/library/motion";
 import ChevronLeft from "reicon/icons/ChevronLeft";
-import Floppy from "reicon/icons/Floppy";
 import Database from "@tauri-apps/plugin-sql";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { desktop, setupWindow } from "./shell/window";
@@ -110,26 +115,18 @@ function addLabel() {
   refreshLabels();
   tag.focus();
 }
-let transition: ViewTransition | undefined;
-function changeView(update: () => void) {
-  if (!document.startViewTransition) {
-    update();
-    return;
-  }
-  transition?.skipTransition();
-  transition = document.startViewTransition(update);
-}
 
 const title = el<HTMLInputElement>("title"),
   body = el<HTMLTextAreaElement>("body"),
   tag = el<HTMLInputElement>("tag");
 const editor = el<HTMLFormElement>("editor"),
+  library = el("library"),
   cards = el("cards"),
   status = el("status");
 let rows: Card[] = [],
   visible: Card[] = [],
   selected = 0,
-  onlyFavorites = false,
+  view = "all",
   editing: Card | null = null;
 let db: Database | null = null;
 let fold = async () => {};
@@ -144,7 +141,7 @@ function notify(message: string) {
 function button(
   label: string,
   symbol: string | Node,
-  run: () => void,
+  run: (() => void) | null,
   cls = "",
 ) {
   const b = document.createElement("button");
@@ -179,7 +176,8 @@ async function persist(card: Card, change?: "favorite" | "pinned" | "used" | "de
   if (change !== "delete") next.push(card);
   if (!db) localStorage.setItem("prompts", JSON.stringify(next));
   rows = next.sort(compareCards);
-  render();
+  // Keep the copied tile stationary until the native window has folded.
+  if (change !== "used" || !desktop) rearrange(cards, render);
 }
 async function copy(card: Card) {
   rememberSearch();
@@ -187,8 +185,24 @@ async function copy(card: Card) {
   if (desktop) await writeText(card.body);
   else await navigator.clipboard.writeText(card.body);
   await persist({ ...card, used: Date.now() }, "used");
-  notify("Copied");
-  await fold();
+  const item = [...cards.querySelectorAll<HTMLElement>(".card")].find(node => node.dataset.id === card.id);
+  const copyButton = item?.querySelector<HTMLButtonElement>(".copy");
+  if (copyButton) {
+    copyButton.replaceChildren(Check({ size: 18 }));
+    copyButton.classList.add("copied");
+    window.setTimeout(() => {
+      copyButton.replaceChildren(clipboard.cloneNode(true));
+      copyButton.classList.remove("copied");
+    }, 1400);
+  }
+  el("selection").textContent = "Copied";
+  if (desktop) {
+    try {
+      await fold();
+    } finally {
+      render();
+    }
+  }
 }
 function showFilters() {
   const categories = [
@@ -200,27 +214,27 @@ function showFilters() {
     const item = button(name || "All labels", name || "All labels", () => {
       filter = name;
       filters.hidePopover();
-      changeView(resetResults);
+      rearrange(cards, resetResults);
       search.focus();
     });
     if (name) item.prepend(labelDot(name));
+    if (name === filter) item.append(Check({ size: 16 }));
     item.ariaPressed = String(filter === name);
     filters.append(item);
   }
 }
 
 const groupSize = 12;
-const stars = [Star({ size: 14 }), Star({ size: 14, weight: "Filled" })];
+const stars = [Star({ size: 14 }), Star({ size: 14, weight: "Filled", className: "star" })];
 const pins = [Thumbtack({ size: 14 }), Thumbtack({ size: 14, weight: "Filled" })];
-const trash = Trash2({ size: 14 });
-const clipboard = Copy({ size: 14 });
+const trash = Trash2({ size: 16 });
+const clipboard = Copy({ size: 18 });
 const observer = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
     const group = target as HTMLElement;
-    if (!group.isConnected || !editor.hidden || el("panel").hidden) continue;
+    if (!group.isConnected || el("panel").hidden) continue;
     if (isIntersecting) mount(group);
-    else if (group.childElementCount && !group.matches(":focus-within")) {
-      group.style.height = group.getBoundingClientRect().height + "px";
+    else if (group.childElementCount && !group.matches(":focus-within") && !group.querySelector(":popover-open")) {
       group.replaceChildren();
     }
   }
@@ -228,67 +242,83 @@ const observer = new IntersectionObserver((entries) => {
 
 function mount(group: HTMLElement) {
   if (group.childElementCount) return;
-  group.style.height = "auto";
   const start = Number(group.dataset.start);
   for (let i = start; i < Math.min(start + groupSize, visible.length); i++) {
     const c = visible[i];
     const card = document.createElement("article");
     card.dataset.id = c.id;
-    card.style.viewTransitionName = "card-" + CSS.escape(c.id);
     card.className = "card" + (i === selected ? " active" : "");
     const name = c.title || c.body.trimStart().split("\n", 1)[0];
-    const open = button("Edit " + name, "", () => openEditor(c, card), "open");
-    const heading = document.createElement("strong"),
-      excerpt = document.createElement("span");
+    const open = button("Edit " + name, "", () => edit(c, card), "open");
+    const heading = document.createElement("strong");
     heading.textContent = name;
+    const excerpt = document.createElement("span");
     excerpt.className = "excerpt";
-    excerpt.textContent = c.body;
-    open.append(heading, excerpt);
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    actions.append(
-      button(
-        c.favorite ? "Remove from favorites" : "Add to favorites",
-        stars[c.favorite ? 1 : 0].cloneNode(true),
-        () => persist({ ...c, favorite: c.favorite ? 0 : 1 }, "favorite"),
-      ),
-      button(
-        c.pinned ? "Unpin" : "Pin",
-        pins[c.pinned ? 1 : 0].cloneNode(true),
-        () => persist({ ...c, pinned: c.pinned ? 0 : 1 }, "pinned"),
-        c.pinned ? "" : "del",
-      ),
-      button(
-        "Delete",
-        trash.cloneNode(true),
-        async () => {
-          await persist(c, "delete");
-          status.replaceChildren(
-            "Deleted ",
-            button("Undo delete", "Undo", async () => {
-              await persist(c);
-              notify("Restored");
-            }),
-          );
-        },
-        "del",
-      ),
-      button("Copy prompt", clipboard.cloneNode(true), () => copy(c), "copy"),
-    );
-    card.append(open);
-    if (c.labels.length) {
-      const labels = document.createElement("div");
-      labels.className = "card-labels";
-      for (const name of c.labels) {
-        const label = document.createElement("span");
-        label.className = "card-label";
-        label.title = name;
-        label.append(labelDot(name), name);
-        labels.append(label);
-      }
-      card.append(labels);
+    const text = c.body.slice(0, 512);
+    for (const part of text.split(/({{[^{}\n]+}})/g)) {
+      if (part.startsWith("{{") && part.endsWith("}}")) {
+        const variable = document.createElement("span");
+        variable.className = "variable";
+        variable.textContent = part;
+        excerpt.append(variable);
+      } else if (part) excerpt.append(part);
     }
-    card.append(actions);
+    open.append(heading, excerpt);
+
+    const more = button("Prompt actions", More({ size: 18, weight: "Filled" }), null, "more");
+    const actions = document.createElement("div");
+    actions.className = "actions menu";
+    actions.popover = "auto";
+    actions.setAttribute("role", "group");
+    actions.ariaLabel = "Actions for " + name;
+    anchorMenu(more, actions);
+    function action(label: string, icon: Node, run: () => void) {
+      const item = button(label, label, () => {
+        actions.hidePopover();
+        run();
+      });
+      item.prepend(icon);
+      return item;
+    }
+    actions.append(
+      action(c.favorite ? "Remove from favorites" : "Add to favorites",
+        stars[c.favorite ? 1 : 0].cloneNode(true),
+        () => persist({ ...c, favorite: c.favorite ? 0 : 1 }, "favorite")),
+      action(c.pinned ? "Unpin" : "Pin", pins[c.pinned ? 1 : 0].cloneNode(true),
+        () => persist({ ...c, pinned: c.pinned ? 0 : 1 }, "pinned")),
+      action("Edit prompt", Edit({ size: 16 }), () => edit(c, card)),
+      action("Delete", trash.cloneNode(true), async () => {
+        await persist(c, "delete");
+        status.replaceChildren(
+          "Deleted ",
+          button("Undo delete", "Undo", async () => {
+            await persist(c);
+            notify("Restored");
+          }),
+        );
+      }),
+    );
+
+    const base = document.createElement("div");
+    base.className = "card-base";
+    if (c.labels.length) {
+      const [name] = c.labels;
+      const ink = colors.get(name) ?? defaultColor;
+      card.style.setProperty("--label", ink);
+      const label = document.createElement("span");
+      label.className = "card-label";
+      label.title = c.labels.join(", ");
+      label.append(labelDot(name), name);
+      base.append(label);
+      if (c.labels.length > 1) base.append("+" + (c.labels.length - 1));
+    }
+    const flags = document.createElement("span");
+    flags.className = "flags";
+    if (c.pinned) flags.append(pins[1].cloneNode(true));
+    if (c.favorite) flags.append(stars[1].cloneNode(true));
+    flags.title = [c.pinned && "Pinned", c.favorite && "Favorite"].filter(Boolean).join(", ");
+    base.append(flags, button("Copy prompt", clipboard.cloneNode(true), () => copy(c), "copy"));
+    card.append(open, more, actions, base);
     group.append(card);
   }
 }
@@ -307,12 +337,17 @@ function resetResults() {
 
 function render(reset = false) {
   const filterButton = el("filter");
-  filterButton.replaceChildren(filter ? labelDot(filter) : Tag({ size: 18 }));
-  if (filter) filterButton.append(filter);
+  if (filter) {
+    const text = document.createElement("span");
+    text.textContent = filter;
+    filterButton.replaceChildren(labelDot(filter), text);
+  } else filterButton.replaceChildren(Sliders({ size: 18 }));
   filterButton.title = filter || "Filter by label";
+  filterButton.ariaLabel = filter ? "Filter by label, " + filter : "Filter by label";
+  filterButton.ariaPressed = String(!!filter);
   const query = search.value.trim().toLowerCase();
   const matches = rows.filter((r) =>
-    (!onlyFavorites || r.favorite) &&
+    (view === "all" || (view === "pinned" ? r.pinned : r.favorite)) &&
     (!filter || r.labels.includes(filter)) &&
     (!query || r.title.toLowerCase().includes(query) ||
       r.body.toLowerCase().includes(query) ||
@@ -333,9 +368,8 @@ function render(reset = false) {
   for (let i = 0; i < visible.length; i += groupSize) {
     const group = document.createElement("div");
     group.dataset.start = String(i);
-    // Estimate until mounted. Wrapped labels can make a row taller.
     const lines = Math.ceil(Math.min(groupSize, visible.length - i) / 2);
-    group.style.height = lines * 188 - 12 + "px";
+    group.style.setProperty("--lines", String(lines));
     groups.append(group);
     observer.observe(group);
   }
@@ -346,16 +380,18 @@ function render(reset = false) {
   empty.textContent = rows.length
     ? "No matching prompts"
     : "Your library is empty";
-  if (!rows.length)
-    empty.append(button("New prompt", "Create a prompt", () => edit(null)));
+  if (!visible.length) {
+    empty.append(rows.length
+      ? button("Clear filters", "Clear filters", () => {
+          filter = "";
+          search.value = "";
+          updateSearchAction();
+          el("all").click();
+        })
+      : button("New prompt", "Create a prompt", () => edit(null)));
+  }
 }
-function openEditor(c: Card, card: HTMLElement) {
-  card.style.viewTransitionName = "editing-surface";
-  card.querySelector<HTMLElement>("strong")!.style.viewTransitionName =
-    "editing-title";
-  changeView(() => edit(c));
-}
-function edit(c: Card | null) {
+function edit(c: Card | null, card: HTMLElement | null = null) {
   finishSharpen();
   editing = c;
   title.value = c?.title ?? "";
@@ -366,48 +402,38 @@ function edit(c: Card | null) {
   );
   pendingColor = defaultColor;
   refreshLabels();
-  el("library").hidden = true;
+  library.inert = true;
   el("add").hidden = true;
+  el("save").hidden = false;
+  el("brand").hidden = true;
   el("cancel").hidden = false;
-  editor.hidden = false;
   el("heading").textContent = c ? "Edit prompt" : "New prompt";
   rendered.hidden = true;
   body.hidden = false;
   el("preview").textContent = "Preview";
   status.textContent = "";
-  body.focus();
+  revealEditor(editor, card, true);
+  body.focus({ preventScroll: true });
 }
 function back() {
   finishSharpen();
-  const origin = editing;
-  changeView(() => {
-    const index = origin ? visible.findIndex(c => c.id === origin.id) : -1;
-    const target = index < 0 ? null : cardAt(index);
-    if (target) {
-      target.style.viewTransitionName = "editing-surface";
-      target.querySelector<HTMLElement>("strong")!.style.viewTransitionName =
-        "editing-title";
-    }
-    editor.hidden = true;
-    rendered.replaceChildren();
-    body.value = "";
-    el("library").hidden = false;
-    target?.scrollIntoView({ block: "nearest" });
-    el("add").hidden = false;
-    el("cancel").hidden = true;
-    el("heading").textContent = "Nib";
-    (
-      target?.querySelector<HTMLButtonElement>(".open") ??
-      (editing ? search : el("add"))
-    ).focus({ preventScroll: true });
-    void transition?.finished.then(() => {
-      if (!target || !editor.hidden) return;
-      target.style.viewTransitionName =
-        "card-" + CSS.escape(target.dataset.id!);
-      target.querySelector<HTMLElement>("strong")!.style.viewTransitionName =
-        "";
-    });
-  });
+  const index = editing ? visible.findIndex(c => c.id === editing?.id) : -1;
+  library.inert = false;
+  el("add").hidden = false;
+  el("save").hidden = true;
+  el("brand").hidden = false;
+  el("cancel").hidden = true;
+  el("heading").textContent = "Nib";
+  const target = index < 0 ? null : cardAt(index);
+  if (target) {
+    selected = index;
+    cards.querySelector(".active")?.classList.remove("active");
+    target.classList.add("active");
+    target.scrollIntoView({ block: "nearest" });
+  }
+  revealEditor(editor, target, false);
+  (target?.querySelector<HTMLButtonElement>(".open") ??
+    (editing ? search : el("add"))).focus({ preventScroll: true });
 }
 const discardDialog = el<HTMLDialogElement>("discard-dialog");
 discardDialog.addEventListener("close", async () => {
@@ -439,7 +465,7 @@ el("preview").onclick = async () => {
   el("preview").textContent = body.hidden ? "Edit" : "Preview";
   if (!body.hidden) return rendered.replaceChildren();
   const { preview } = await import("./features/editor/preview");
-  if (!rendered.hidden && !editor.hidden) rendered.innerHTML = preview(body.value);
+  if (!rendered.hidden && library.inert) rendered.innerHTML = preview(body.value);
 };
 const sharpenButton = el<HTMLButtonElement>("sharpen");
 sharpenButton.hidden = !desktop;
@@ -535,12 +561,12 @@ sharpenButton.onclick = async () => {
     body.focus();
   }
 };
-el("add").replaceChildren(Add({ size: 18 }));
+el("brand").append(PenNib({ size: 24, weight: "Filled" }));
+el("add").replaceChildren(Add({ size: 24 }));
 el("fold").replaceChildren(Minus({ size: 18 }));
 el("add").onclick = () => edit(null);
 el("cancel").replaceChildren(ChevronLeft({ size: 18 }));
 el("cancel").onclick = cancel;
-el("save").replaceChildren(Floppy({ size: 18 }));
 editor.onsubmit = async (e) => {
   e.preventDefault();
   await saveEditor();
@@ -598,22 +624,15 @@ async function saveEditor() {
     save.disabled = false;
   }
 }
-el("search-icon").append(Search3({ size: 18 }));
-el("favorites").append(Star({ size: 18 }));
-el("favorites").onclick = () => {
-  onlyFavorites = !onlyFavorites;
-  el("favorites").ariaPressed = String(onlyFavorites);
-  el("favorites").replaceChildren(
-    Star({ size: 18, weight: onlyFavorites ? "Filled" : "Outline" }),
-  );
-  changeView(resetResults);
-};
+el("search-icon").append(Search3({ size: 20 }));
+setupTabs(next => {
+  view = next;
+  rearrange(cards, resetResults);
+  search.focus({ preventScroll: true });
+});
+anchorMenu(el<HTMLButtonElement>("filter"), el("filters"));
 el("filters").addEventListener("beforetoggle", (event) => {
-  if (event.newState === "closed") return el("filters").replaceChildren();
-  showFilters();
-  const rect = el("filter").getBoundingClientRect();
-  el("filters").style.right = innerWidth - rect.right + "px";
-  el("filters").style.top = rect.bottom + 4 + "px";
+  if (event.newState === "open") showFilters();
 });
 el("add-label").append(Add({ size: 16 }));
 el("add-label").onclick = addLabel;
@@ -715,12 +734,14 @@ function showHistory() {
     const row = document.createElement("div");
     const choose = button(term, term, () => {
       search.value = term;
+      updateSearchAction();
       resetResults();
       search.focus();
       historyPanel.hidden = true;
     });
     const remove = button("Remove search: " + term, Xmark({ size: 14 }), () => {
       recentSearches = recentSearches.filter((t) => t !== term);
+      updateSearchAction();
       localStorage.setItem("recentSearches", JSON.stringify(recentSearches));
       search.focus();
       showHistory();
@@ -730,13 +751,36 @@ function showHistory() {
   }
   historyPanel.hidden = !historyPanel.childElementCount;
 }
+const searchAction = el<HTMLButtonElement>("search-action");
+function updateSearchAction() {
+  const clear = !!search.value;
+  const recent = recentSearches.length > 0;
+  const shortcut = document.createElement("kbd");
+  shortcut.textContent = "/";
+  searchAction.replaceChildren(clear ? Xmark({ size: 16 }) : recent ? History({ size: 18 }) : shortcut);
+  searchAction.title = clear ? "Clear search" : recent ? "Recent searches" : "Focus search (/)";
+  searchAction.ariaLabel = searchAction.title;
+}
+searchAction.onclick = () => {
+  search.focus();
+  if (search.value) {
+    search.value = "";
+    resetResults();
+    updateSearchAction();
+  } else showHistory();
+};
 search.onclick = showHistory;
-search.onchange = rememberSearch;
+search.onchange = () => {
+  rememberSearch();
+  updateSearchAction();
+};
 search.oninput = () => {
-  showHistory();
+  historyPanel.hidden = true;
+  updateSearchAction();
   resetResults();
 };
-document.onkeydown = async (e) => {
+updateSearchAction();
+document.onkeydown = (e) => {
   if (document.querySelector("dialog[open]")) return;
   if (e.isComposing || e.keyCode === 229) return;
   if (e.altKey && e.key === "ArrowDown" && document.activeElement === search) {
@@ -754,19 +798,28 @@ document.onkeydown = async (e) => {
   if (e.key === "Escape" && document.querySelector(":popover-open")) return;
   if (e.key === "Escape") {
     e.preventDefault();
-    if (editor.hidden) void fold();
+    if (!library.inert) void fold();
     else cancel();
     return;
   }
-  if (!editor.hidden && e.ctrlKey && e.key === "Enter") {
+  if (library.inert && e.ctrlKey && e.key === "Enter") {
     e.preventDefault();
     editor.requestSubmit();
     return;
   }
+  if (e.key === "/" && !library.inert && document.activeElement !== search) {
+    e.preventDefault();
+    search.focus();
+    search.select();
+    return;
+  }
   if (document.activeElement !== search) return;
   if (e.key === "Enter") {
-    transition?.skipTransition();
-    if (transition) await transition.updateCallbackDone;
+    if (e.ctrlKey && visible[selected]) {
+      e.preventDefault();
+      edit(visible[selected], cardAt(selected));
+      return;
+    }
     if (visible[selected]) void copy(visible[selected]);
     else {
       rememberSearch();
@@ -783,6 +836,7 @@ document.onkeydown = async (e) => {
     cards.querySelector(".active")?.classList.remove("active");
     const active = cardAt(selected);
     active.classList.add("active");
+    el("selection").textContent = active.querySelector("strong")!.textContent;
     active.scrollIntoView({ block: "nearest" });
   }
 };
@@ -838,7 +892,7 @@ async function start() {
   rows.sort(compareCards);
   render();
   fold = await setupWindow(() => {
-    if (editor.hidden) {
+    if (!library.inert) {
       search.focus();
       search.select();
     } else body.focus();

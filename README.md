@@ -6,30 +6,31 @@ Nib is a floating prompt library for Windows. Keep each prompt on a card, find i
 
 ## Demo
 
-<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Nib’s desktop library showing three labeled prompt cards. Click to watch the demo." width="300"></a>
+<a href="docs/media/nib-demo.mp4"><img src="docs/media/nib-library.png" alt="Four prompts in the Tiles library, with All, Pinned and Favorites tabs." width="300"></a>
 
-[Watch the 18-second demo (MP4)](docs/media/nib-demo.mp4) to see a card go from Markdown draft to saved favorite.
+[Watch the demo (MP4)](docs/media/nib-demo.mp4) to see how to filter by label, search for a prompt and preview it in the editor.
 
 ## Download and install
 
-**Windows x64 · version 0.5.2**
+**Windows x64 · version 0.6.0**
 
-- [Compact installer](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-setup.exe) · Recommended for most PCs. Setup downloads WebView2 only if it is missing.
-- [Offline installer](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib_0.5.2_x64-offline-setup.exe) · Includes WebView2 so you can install without an internet connection.
-- [Standalone executable](https://github.com/CCColastic/Nip/releases/download/v0.5.2/Nib.exe) · Run directly on a PC with the Microsoft Edge WebView2 Runtime installed.
+- [Compact installer](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib_0.6.0_x64-setup.exe) · Recommended for most PCs. Setup downloads WebView2 only if it is missing.
+- [Offline installer](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib_0.6.0_x64-offline-setup.exe) · Includes WebView2 so you can install without an internet connection.
+- [Standalone executable](https://github.com/CCColastic/Nip/releases/download/v0.6.0/Nib.exe) · Run directly on a PC with the Microsoft Edge WebView2 Runtime installed.
 
-[Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.5.2)
+[Release notes and file checksums](https://github.com/CCColastic/Nip/releases/tag/v0.6.0)
 
 After installation, press the Windows key, search for **Nib**, right-click the app and select **Pin to Start**.
 
-Version 0.5.2 speeds up search and keyboard navigation in large libraries and reduces memory use. [Benchmark results and test coverage](docs/invariants.md#performance-results)
+Version 0.6.0 introduces the Tiles library. Switch between **All**, **Pinned** and **Favorites**, then narrow the results by label or keyword. Each card shows up to four lines of text and highlights placeholders like `{{draft}}`.
 
 ## Using Nib
 
 | Task | How it works |
 | --- | --- |
 | Recall a prompt | Click the nib or press `Ctrl+Alt+Space` to open the library. Click a card’s copy icon to copy the full prompt. Pinned cards appear first, followed by recently used cards. |
-| Organize cards | Assign multiple colored labels, mark favorites, or pin a card. Search matches titles, text, and labels. |
+| Organize cards | Open the **…** menu to pin, favorite, edit or delete a prompt. Assign colored labels in the editor. |
+| Use the keyboard | With search focused, use the arrow keys to move between cards. Press `Enter` to copy or `Ctrl+Enter` to edit. In the editor, `Ctrl+Enter` saves. |
 | Edit Markdown | Write in the editor and select **Preview** to see the formatting. **Save** stores the card in your local SQLite database and keeps the editor open. |
 | Rewrite with Sharpen | Select **Sharpen** to stream a revised prompt from your chosen model. Edit the finished draft directly and save it, or select **Cancel** to return to your original text. |
 
